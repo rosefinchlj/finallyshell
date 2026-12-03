@@ -23,7 +23,7 @@ func TestMainWindowOptionsFitsWorkArea(t *testing.T) {
 		{"no work area", mygo.Rectangle{}, mygo.Size{Width: 1280, Height: 820}, mygo.Size{Width: 900, Height: 560}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			opts := mainWindowOptions(tt.workArea, config.WindowMaterialMica)
+			opts := mainWindowOptions(tt.workArea)
 			size := mygo.Size{Width: opts.Width, Height: opts.Height}
 			minSize := mygo.Size{Width: opts.MinWidth, Height: opts.MinHeight}
 			if size != tt.size || minSize != tt.minSize {
@@ -36,7 +36,7 @@ func TestMainWindowOptionsFitsWorkArea(t *testing.T) {
 // On Windows the main window hides its native title bar for the view's
 // own, and asks for Mica behind what the view leaves unpainted.
 func TestMainWindowOptionsChrome(t *testing.T) {
-	opts := mainWindowOptions(mygo.Rectangle{}, config.WindowMaterialMica)
+	opts := mainWindowOptions(mygo.Rectangle{})
 	if runtime.GOOS != "windows" {
 		if opts.TitleBarStyle != "" || opts.Vibrancy != "" {
 			t.Errorf("chrome on %s: %+v", runtime.GOOS, opts)
@@ -103,11 +103,8 @@ func TestBringToFront(t *testing.T) {
 	}
 }
 
-// The window asks for the material the settings choose.
-func TestMainWindowOptionsMaterial(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("Windows 11's materials")
-	}
+// The settings' material names the material MyGo asks the window for.
+func TestWindowVibrancy(t *testing.T) {
 	for _, tc := range []struct {
 		m    config.WindowMaterial
 		want mygo.Vibrancy
@@ -116,7 +113,7 @@ func TestMainWindowOptionsMaterial(t *testing.T) {
 		{config.WindowMaterialAcrylic, mygo.VibrancyAcrylic},
 		{config.WindowMaterialSolid, ""},
 	} {
-		if got := mainWindowOptions(mygo.Rectangle{}, tc.m).Vibrancy; got != tc.want {
+		if got := windowVibrancy(tc.m); got != tc.want {
 			t.Errorf("%q asks for %q, want %q", tc.m, got, tc.want)
 		}
 	}

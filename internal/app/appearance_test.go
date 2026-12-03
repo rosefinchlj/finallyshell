@@ -617,8 +617,9 @@ func TestWindowTransparency(t *testing.T) {
 	}
 }
 
-// Without a background image, the terminal's transparency shows the
-// window's background through it; 0 keeps the color scheme's solid one.
+// Without a window material, the terminal's transparency is ignored: the
+// light window behind would leave the color scheme's light text
+// unreadable.
 func TestTerminalTransparency(t *testing.T) {
 	a, p := testApp(t)
 	s := demoSession(a, "web-1", "45.56.78.90")
@@ -634,8 +635,8 @@ func TestTerminalTransparency(t *testing.T) {
 	}
 	a.settings.TermTransparency = 100
 	main.Frame()
-	if got := pixel(main, x, y, 1); !sameColor(got, theme.Background) {
-		t.Errorf("transparent terminal shows %v, want the window's %v", got, theme.Background)
+	if got := pixel(main, x, y, 1); !sameColor(got, plain) {
+		t.Errorf("without a material the terminal shows %v, want %v", got, plain)
 	}
 	a.settings.TermTransparency = 0
 	main.Frame()

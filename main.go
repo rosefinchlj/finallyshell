@@ -296,15 +296,18 @@ func windowVibrancy(m config.WindowMaterial) mygo.Vibrancy {
 	return mygo.VibrancyMica
 }
 
-func mainWindowOptions(workArea mygo.Rectangle, material config.WindowMaterial) mygo.WindowOptions {
+func mainWindowOptions(workArea mygo.Rectangle) mygo.WindowOptions {
 	opts := mygo.WindowOptions{Width: 1280, Height: 820, MinWidth: 900, MinHeight: 560}
 	// Windows 11's WinUI look: a hidden native title bar, which the view
-	// draws, and the material behind what it leaves unpainted. Windows 10
-	// and earlier fall back to a solid background (c.Vibrancy is false).
+	// draws, and a material behind what it leaves unpainted. The window is
+	// always created with Mica, even when the settings ask for another
+	// material, as MyGo needs one at creation to show materials later:
+	// main sets the chosen one right after. Windows 10 and earlier fall
+	// back to a solid background (c.Vibrancy is false).
 	if runtime.GOOS == "windows" {
 		opts.TitleBarStyle = mygo.TitleBarHidden
 		opts.TitleBarHeight = app.TitleBarHeight
-		opts.Vibrancy = windowVibrancy(material)
+		opts.Vibrancy = mygo.VibrancyMica
 		opts.BackgroundColor = "light-dark(#f3f3f3, #202020)"
 	}
 	// MyGo centers the window on the primary work area on Windows. Leave one
@@ -351,10 +354,13 @@ func main() {
 		if runtime.GOOS == "windows" {
 			workArea = mygo.Screen.PrimaryDisplay().WorkArea
 		}
-		opts := mainWindowOptions(workArea, settings.WindowMaterial)
+		opts := mainWindowOptions(workArea)
 		opts.Title = locales.AppTitle()
 		opts.Content = ui.View(a.View)
 		plat.win = mygo.NewWindow(opts)
+		// Created with Mica, the window can take the material the settings
+		// ask for now, and another later.
+		plat.SetWindowMaterial(settings.WindowMaterial)
 		plat.win.OnLeaveFullScreen(a.WindowLeftFullScreen)
 		// The close button may hide the window to the tray, or ask first;
 		// a quit may ask too (closing.go in internal/app).

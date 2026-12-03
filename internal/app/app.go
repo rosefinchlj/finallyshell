@@ -437,11 +437,15 @@ func (a *App) bottomTabs() []bottomTab {
 // window, a panel window's own in it.
 func (a *App) bottomPanel(c *ui.Context, tab *int) {
 	tabs := a.bottomTabs()
+	shadow := ui.RGBA(0, 0, 0, 0.08)
+	if theme.Dark {
+		shadow = ui.RGBA(0, 0, 0, 0.35)
+	}
 	ui.Column(c).Fill().PaddingY(4).Children(func() {
 		// A shadow rather than a border, which would take the width the
 		// commands' names need.
 		ui.Column(c).Fill().Radius(10).Background(theme.Surface).
-			Shadow(0, 1, 4, 0, theme.Text.Alpha(0.08)).
+			Shadow(0, 1, 4, 0, shadow).
 			ClipInset(0, 0, 0, 0, 10).Children(func() {
 			a.panelTabRow(c, tabs, tab, false)
 			if *tab >= 0 && *tab < len(tabs) {

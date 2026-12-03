@@ -299,7 +299,11 @@ func (a *App) paneArea(c *ui.Context, s *Session) {
 		a.moving = nil // closed, or another session shows, while it dragged
 	}
 	if !s.split() || t.zoomed {
-		a.terminalBackdrop(c, 0).Grow(1).Padding(4, 0, 0, 6).Children(func() {
+		backdrop := a.terminalBackdrop(c, 0)
+		if a.cardBackdrop {
+			backdrop = ui.Box(c)
+		}
+		backdrop.Grow(1).Children(func() {
 			a.paneTerminal(c, s, t.focus)
 		})
 		return
@@ -343,7 +347,11 @@ func (a *App) paneNode(c *ui.Context, s *Session, n *paneNode) {
 // which shows the four sides it can go to.
 func (a *App) paneBox(c *ui.Context, s *Session, p *pane) {
 	focused := p == s.panes.focus
-	box := a.terminalBackdrop(c.Key(p.id), 0).Fill().Padding(4, paneBorder, paneBorder, 6)
+	box := a.terminalBackdrop(c.Key(p.id), 0)
+	if a.cardBackdrop {
+		box = ui.Box(c.Key(p.id))
+	}
+	box.Fill().Padding(2, paneBorder, paneBorder, 2)
 	box.ObserveInput(func(ev ui.InputEvent) {
 		if ev.Kind == ui.InputPointerDown {
 			a.focusPane(s, p, false)

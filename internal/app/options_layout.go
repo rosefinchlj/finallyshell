@@ -76,6 +76,14 @@ func (a *App) layoutPage(c *ui.Context) {
 		a.layoutSelects(c)
 		a.layoutPresetRow(c)
 		ui.Row(c).Gap(12).AlignItems(ui.Center).Padding(4, 0, 0, 0).Children(func() {
+			shown := !a.leftHidden
+			if ui.Checkbox(c, &shown, locales.LayoutShowLeftColumn()).Changed() {
+				a.setLeftPanelHidden(!shown)
+			}
+			bar := !a.settings.NoCommandBar
+			if ui.Checkbox(c, &bar, locales.LayoutShowCommandBar()).Changed() {
+				a.changeSettings(func() { a.settings.NoCommandBar = !bar })
+			}
 			widgets.Muted(c, locales.LayoutLocalNote()).FontSize(12).Grow(1).MinWidth(0)
 			if ui.Button(c, locales.LayoutRestoreDefaults()).Clicked() {
 				a.restoreDefaultLayout()
@@ -152,7 +160,9 @@ func (a *App) thumbGeometryFor(l arrangement, dragging bool) thumbGeometry {
 	if ww <= 0 || wh <= 0 {
 		ww, wh = thumbDefaultW, thumbDefaultH
 	}
-	hasLeft, hasRight := l.inColumn(-1) || dragging, l.inColumn(1) || dragging
+	// A hidden left column shows in the thumbnail only while a block is
+	// dragged, when both columns appear to drop one into.
+	hasLeft, hasRight := (l.inColumn(-1) && !a.leftHidden) || dragging, l.inColumn(1) || dragging
 	rightMin, centerMin := float32(columnMinWidth), float32(terminalMinWidth)
 	if column(l[blockPanel]) == 1 {
 		rightMin = panelColumnMinWidth

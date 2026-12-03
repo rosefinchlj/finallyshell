@@ -1,6 +1,10 @@
 package app
 
 import (
+	"fmt"
+	"math"
+	"runtime"
+
 	"finallyshell/internal/config"
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
@@ -37,4 +41,42 @@ func (a *App) setAppearance(ap config.Appearance) {
 			a.settings.Appearance = ""
 		}
 	})
+}
+
+// windowMaterialRow is the Window material row of the General page, on
+// Windows 11: Mica, Acrylic, or the window's own background.
+func (a *App) windowMaterialRow(c *ui.Context) {
+	if runtime.GOOS != "windows" {
+		return
+	}
+	ui.Column(c).Gap(8).Padding(8, 0, 0, 0).Children(func() {
+		ui.Text(c, locales.OptionsWindowMaterial()).Bold()
+		chosen := a.settings.WindowMaterial.Normal()
+		ui.RadioGroup(c, func() {
+			ui.Radio(c, &chosen, config.WindowMaterialMica, locales.WindowMaterialMica())
+			ui.Radio(c, &chosen, config.WindowMaterialAcrylic, locales.WindowMaterialAcrylic())
+			ui.Radio(c, &chosen, config.WindowMaterialSolid, locales.WindowMaterialSolid())
+		}).Row().Gap(16).Label(locales.OptionsWindowMaterial())
+		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+			pct := float64(a.windowTransparency())
+			if ui.Slider(c, &pct, 10, 100).Width(220).Label(locales.WindowTransparency()).
+				Disabled(chosen == config.WindowMaterialSolid).Changed() {
+				v := int(math.Round(pct))
+				a.changeSettings(func() { a.settings.WindowTransparency = v })
+			}
+			ui.Text(c, fmt.Sprintf("%d%%", a.windowTransparency())).Width(40)
+		})
+		widgets.Muted(c, locales.WindowMaterialNote()).FontSize(12)
+		if chosen != a.settings.WindowMaterial.Normal() {
+			a.setWindowMaterial(chosen)
+		}
+	})
+}
+
+// setWindowMaterial sets the material behind the main window, and saves
+// the choice.
+func (a *App) setWindowMaterial(m config.WindowMaterial) {
+	m = m.Normal()
+	a.plat.SetWindowMaterial(m)
+	a.changeSettings(func() { a.settings.WindowMaterial = m })
 }

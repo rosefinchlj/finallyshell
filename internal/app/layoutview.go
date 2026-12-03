@@ -82,6 +82,7 @@ type mainLayout struct {
 	panelHidden                                    bool // collapsed, under the terminal or on the right
 	panelGone                                      bool // maximized, or in a window of its own
 	hiddenStrip                                    bool // the panel hidden alone on the right: the strip
+	leftHidden                                     bool // the left column hidden: the strip
 	panelMax                                       bool // the panel in place of the terminal
 	leftMin, rightMin, centerMin                   float32
 	leftW, rightW                                  float32 // as drawn this frame
@@ -97,9 +98,15 @@ func (a *App) layoutNow(w, h float32) mainLayout {
 	m.panelMax = a.panelMaximized()
 	m.panelGone = m.panelMax || a.panelRowOf(a.current()) != nil
 	m.panelHidden = a.bottomHidden && !m.panelGone
+	// A hidden left column is one no block shows in: the terminal takes
+	// its width, and a strip shows how to bring it back.
+	m.leftHidden = a.leftHidden && l.inColumn(-1)
 	take := func(s config.Slot) (block, bool) {
 		b, ok := l.at(s)
 		if ok && b == blockPanel && m.panelGone {
+			return 0, false
+		}
+		if ok && m.leftHidden && column(s) == -1 {
 			return 0, false
 		}
 		return b, ok
@@ -201,6 +208,8 @@ func fitPercent(pct, h float32, l splitLimits) float32 {
 // arrangement places them.
 func (a *App) mainWindow(c *ui.Context) {
 	a.mainW, a.mainH = c.Size()
+	// The title bar the view draws takes the top of the window.
+	a.mainH -= a.titleBarHeight(c)
 	a.widenRightColumn(c)
 	m := a.layoutNow(a.mainW, a.mainH)
 	withRight := func() { a.centerAndRight(c, &m) }
@@ -208,8 +217,13 @@ func (a *App) mainWindow(c *ui.Context) {
 		withRight()
 		return
 	}
+	leftBg := colors.sidebar
+	if micaOn(c) {
+		// The monitor and the session list sit on the material.
+		leftBg = ui.Transparent
+	}
 	left := func() {
-		ui.Column(c).Fill().Background(colors.sidebar).Children(func() {
+		ui.Column(c).Fill().Background(leftBg).Children(func() {
 			a.columnBlocks(c, m.leftTop, m.leftBottom, m.hasLT, m.hasLB, &a.monitorPct, m.leftPct, defaultMonitorPct, m.leftLimits, false)
 		})
 	}
@@ -247,23 +261,46 @@ func (a *App) centerAndRight(c *ui.Context, m *mainLayout) {
 // right (rightcolumn.go); the panel alone while it is maximized
 // (paneltab.go).
 func (a *App) centerArea(c *ui.Context, m *mainLayout) {
-	switch {
-	case m.panelMax:
-		a.bottomPanel(c, &a.bottomTab)
-	case m.hiddenStrip:
-		a.hiddenRightMainArea(c)
-	case m.panelUnder && m.panelHidden:
-		a.collapsedMainArea(c)
-	case m.panelUnder:
-		pct := m.termPct
-		split := ui.SplitVerticalPercent(c, &pct, func() { a.terminalArea(c) }, func() { a.bottomPanel(c, &a.bottomTab) }).SplitReset(defaultTerminalPct).Fill()
-		a.splitMoved(c, split, &pct, terminalLimits)
-		if pct != m.termPct {
-			a.terminalPct = pct
+	inner := func() {
+		switch {
+		case m.panelMax:
+			a.bottomPanel(c, &a.bottomTab)
+		case m.hiddenStrip:
+			a.hiddenRightMainArea(c)
+		case m.panelUnder && m.panelHidden:
+			a.collapsedMainArea(c)
+		case m.panelUnder:
+			pct := m.termPct
+			// No line between the terminal and the panel at rest: the
+			// divider shows in the accent while the pointer is on it or it
+			// is dragged. The panes keep the app's theme.
+			st := *theme
+			st.Border = ui.Transparent
+			ui.Themed(c, &st).Background(ui.Transparent).Fill().Children(func() {
+				split := ui.SplitVerticalPercent(c, &pct, func() {
+					ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.terminalCard(c) })
+				}, func() {
+					ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.bottomPanel(c, &a.bottomTab) })
+				}).SplitReset(defaultTerminalPct).Fill()
+				a.splitMoved(c, split, &pct, terminalLimits)
+			})
+			if pct != m.termPct {
+				a.terminalPct = pct
+			}
+		default:
+			a.terminalCard(c)
 		}
-	default:
-		a.terminalArea(c)
 	}
+	if a.leftHidden {
+		// The sessions' tabs take the left column's place above the
+		// content while it is hidden.
+		ui.Column(c).Fill().Children(func() {
+			a.sessionTabs(c)
+			ui.Column(c).Grow(1).MinHeight(0).Children(inner)
+		})
+		return
+	}
+	inner()
 }
 
 // columnBlocks fills a column with the blocks of its places, top over

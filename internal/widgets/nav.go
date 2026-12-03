@@ -2,6 +2,20 @@ package widgets
 
 import "github.com/egoist/mygo/ui"
 
+// ChosenListTheme is t for a widget that paints its chosen row in the
+// accent (ui.List, ui.Outline): its accent is faint over the window's
+// background, and text on it is the theme's, so that a choice shows as
+// Windows 11 shows one rather than as a solid accent block.
+func ChosenListTheme(t *ui.Theme) *ui.Theme {
+	u := *t
+	u.Accent = t.Accent.Mix(t.Background, 0.86)
+	u.AccentHover = u.Accent
+	u.AccentPressed = u.Accent
+	u.AccentText = t.Text
+	u.InactiveAccent = u.Accent
+	return &u
+}
+
 // NavPage is a page of NavPages: an entry in its tree, and what it shows.
 type NavPage struct {
 	// ID names the page, unique among the pages.
@@ -61,12 +75,14 @@ func NavPages(c *ui.Context, s *NavState, pages []NavPage) ui.Element {
 
 	t := c.Theme()
 	return ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
-		ui.Outline(c, &s.tree, roots, func(id string) []string {
-			return children[id]
-		}, func(id string) {
-			ui.Text(c, byID[id].Title()).SingleLine()
-		}).Width(NavWidth).Shrink(0).Padding(6, 4).
-			BorderWidth(0, 1, 0, 0).BorderColor(t.Border)
+		ui.Themed(c, ChosenListTheme(t)).Background(ui.Transparent).Width(NavWidth).Shrink(0).Children(func() {
+			ui.Outline(c, &s.tree, roots, func(id string) []string {
+				return children[id]
+			}, func(id string) {
+				ui.Text(c, byID[id].Title()).SingleLine()
+			}).Fill().Padding(6, 4).
+				BorderWidth(0, 1, 0, 0).BorderColor(t.Border)
+		})
 		if s.row >= 0 && s.row < s.tree.Rows() {
 			s.Page = s.tree.Item(s.row)
 		}

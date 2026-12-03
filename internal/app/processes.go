@@ -297,6 +297,7 @@ func (a *App) procList(c *ui.Context, s *Session) {
 	ps.table.Selected = &ps.row
 	ps.table.Sort = &ps.sort
 	ps.table.KeepOffset = true
+	ps.table.RowHeight = 30
 	ps.table.Key = func(i int) any { return view[i].PID }
 	ps.table.Label = func(i int) string { return strconv.Itoa(view[i].PID) + " " + view[i].Name }
 	ps.table.CellMenu = func(m *ui.Menu, row, col int) {
@@ -306,25 +307,29 @@ func (a *App) procList(c *ui.Context, s *Session) {
 		}
 	}
 	connected := s.status == statusConnected
-	t := ui.Table(c, &ps.table, procColumns(), len(view), func(row, col int) {
-		p := view[row]
-		switch col {
-		case 0:
-			ui.Text(c, strconv.Itoa(p.PID)).SingleLine()
-		case 1:
-			ui.Text(c, p.User).SingleLine()
-		case 2:
-			ui.Text(c, formatSize(int64(p.RSS))).SingleLine()
-		case 3:
-			ui.Text(c, fmt.Sprintf("%.1f", p.CPU)).SingleLine()
-		case 4:
-			ui.Text(c, p.Name).SingleLine()
-		case 5:
-			ui.Text(c, p.Args).SingleLine().Tooltip(p.Args)
-		case 6:
-			ui.Text(c, orDash(p.Path)).SingleLine()
-		}
-	}).Grow(1).Label(locales.TabProcesses())
+	var t ui.Element
+	// The table chooses rows as Windows 11's lists do.
+	ui.Themed(c, widgets.ChosenListTheme(theme)).Background(ui.Transparent).Grow(1).Children(func() {
+		t = ui.Table(c, &ps.table, procColumns(), len(view), func(row, col int) {
+			p := view[row]
+			switch col {
+			case 0:
+				ui.Text(c, strconv.Itoa(p.PID)).SingleLine()
+			case 1:
+				ui.Text(c, p.User).SingleLine()
+			case 2:
+				ui.Text(c, formatSize(int64(p.RSS))).SingleLine()
+			case 3:
+				ui.Text(c, fmt.Sprintf("%.1f", p.CPU)).SingleLine()
+			case 4:
+				ui.Text(c, p.Name).SingleLine()
+			case 5:
+				ui.Text(c, p.Args).SingleLine().Tooltip(p.Args)
+			case 6:
+				ui.Text(c, orDash(p.Path)).SingleLine()
+			}
+		}).Fill().Label(locales.TabProcesses())
+	})
 	if !connected {
 		t.Opacity(0.5) // the last list, from before the connection ended
 	}

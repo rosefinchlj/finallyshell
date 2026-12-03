@@ -61,8 +61,12 @@ func (a *App) hiddenPanelStrip(c *ui.Context) {
 // hiddenRightMainArea is the main area while the panel on the right is
 // hidden: the terminal, and the strip on its right.
 func (a *App) hiddenRightMainArea(c *ui.Context) {
-	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(theme.Background).Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() { a.terminalArea(c) })
+	bg := theme.Background
+	if micaOn(c) {
+		bg = ui.Transparent
+	}
+	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(bg).Children(func() {
+		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() { a.terminalCard(c) })
 		a.hiddenPanelStrip(c)
 	})
 }

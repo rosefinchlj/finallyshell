@@ -1,10 +1,12 @@
 package main
 
 import (
+	"runtime"
 	"slices"
 	"testing"
 
 	"finallyshell/internal/app"
+	"finallyshell/internal/config"
 
 	"github.com/egoist/mygo"
 )
@@ -21,13 +23,29 @@ func TestMainWindowOptionsFitsWorkArea(t *testing.T) {
 		{"no work area", mygo.Rectangle{}, mygo.Size{Width: 1280, Height: 820}, mygo.Size{Width: 900, Height: 560}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			opts := mainWindowOptions(tt.workArea)
+			opts := mainWindowOptions(tt.workArea, config.WindowMaterialMica)
 			size := mygo.Size{Width: opts.Width, Height: opts.Height}
 			minSize := mygo.Size{Width: opts.MinWidth, Height: opts.MinHeight}
 			if size != tt.size || minSize != tt.minSize {
 				t.Errorf("size = %v, minimum = %v, want %v and %v", size, minSize, tt.size, tt.minSize)
 			}
 		})
+	}
+}
+
+// On Windows the main window hides its native title bar for the view's
+// own, and asks for Mica behind what the view leaves unpainted.
+func TestMainWindowOptionsChrome(t *testing.T) {
+	opts := mainWindowOptions(mygo.Rectangle{}, config.WindowMaterialMica)
+	if runtime.GOOS != "windows" {
+		if opts.TitleBarStyle != "" || opts.Vibrancy != "" {
+			t.Errorf("chrome on %s: %+v", runtime.GOOS, opts)
+		}
+		return
+	}
+	if opts.TitleBarStyle != mygo.TitleBarHidden || opts.TitleBarHeight != app.TitleBarHeight ||
+		opts.Vibrancy != mygo.VibrancyMica {
+		t.Errorf("chrome %+v", opts)
 	}
 }
 
@@ -82,5 +100,24 @@ func TestBringToFront(t *testing.T) {
 	bringToFront(w)
 	if !slices.Equal(w.calls, []string{"focus"}) {
 		t.Errorf("shown: %v", w.calls)
+	}
+}
+
+// The window asks for the material the settings choose.
+func TestMainWindowOptionsMaterial(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows 11's materials")
+	}
+	for _, tc := range []struct {
+		m    config.WindowMaterial
+		want mygo.Vibrancy
+	}{
+		{config.WindowMaterialMica, mygo.VibrancyMica},
+		{config.WindowMaterialAcrylic, mygo.VibrancyAcrylic},
+		{config.WindowMaterialSolid, ""},
+	} {
+		if got := mainWindowOptions(mygo.Rectangle{}, tc.m).Vibrancy; got != tc.want {
+			t.Errorf("%q asks for %q, want %q", tc.m, got, tc.want)
+		}
 	}
 }

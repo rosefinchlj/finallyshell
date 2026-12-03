@@ -305,8 +305,11 @@ func (a *App) filePanel(c *ui.Context) {
 		if f.err != nil {
 			ui.Text(c, fileErrorText(f.err)).TextColor(theme.Danger).Padding(4, 10)
 		}
-		split := ui.Split(c, &a.treeWidth, func() { a.dirTree(c, s) }, func() { a.fileTable(c, s) }).SplitReset(defaultTreeWidth).Grow(1)
-		a.splitMoved(c, split, &a.treeWidth, treeLimits)
+		// The tree and the table choose rows as Windows 11's lists do.
+		ui.Themed(c, widgets.ChosenListTheme(theme)).Background(ui.Transparent).Grow(1).Children(func() {
+			split := ui.Split(c, &a.treeWidth, func() { a.dirTree(c, s) }, func() { a.fileTable(c, s) }).SplitReset(defaultTreeWidth).Grow(1)
+			a.splitMoved(c, split, &a.treeWidth, treeLimits)
+		})
 	})
 }
 
@@ -371,6 +374,7 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 	entries := f.rows()
 	f.table.Selected = &f.row
 	f.table.Sort = &f.sort
+	f.table.RowHeight = 30
 	// Sorted again, the list shows the rows that now come first where it
 	// is scrolled, rather than following the row that was at its top.
 	f.table.KeepOffset = true

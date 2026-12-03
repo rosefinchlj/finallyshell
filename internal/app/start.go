@@ -165,7 +165,11 @@ func (a *App) startPage(c *ui.Context, tab *Session) {
 	if tab != nil {
 		st, key = &tab.start, startKey{tab.ID}
 	}
-	ui.Column(c.Key(key)).Fill().Background(theme.Background).Children(func() {
+	bg := theme.Background
+	if micaOn(c) {
+		bg = ui.Transparent
+	}
+	ui.Column(c.Key(key)).Fill().Background(bg).Children(func() {
 		if len(a.hosts.Live()) == 0 {
 			a.startEmpty(c, tab)
 			return
@@ -251,60 +255,59 @@ func (a *App) quickConnect(c *ui.Context, tab *Session, st *startState) {
 			connect = rows[hostAt[max(slices.Index(hostAt, st.row), 0)]].host
 		}
 	})
-	ui.Column(c).Grow(1).MinHeight(0).Border(1, theme.Border).Radius(6).Clip().Children(func() {
-		// The list pads its rows by 4 more.
-		ui.Row(c).Gap(12).Padding(6, 16).Background(colors.tableHead).BorderWidth(0, 0, 1, 0).BorderColor(theme.Border).Children(func() {
-			quickColumns(c, theme.TextMuted, locales.HostColName(), locales.HostColHost(), locales.HostColUser())
-		})
-		st.list.Selected = &st.row
-		st.list.Key = func(i int) any {
-			if rows[i].host == nil {
-				return rows[i].header
-			}
-			return rows[i].host.ID
-		}
-		st.list.Label = func(i int) string {
-			if rows[i].host == nil {
-				return rows[i].header.String()
-			}
-			return rows[i].host.Title()
-		}
-		st.list.Header = func(i int) bool { return rows[i].host == nil }
-		list := ui.List(c, &st.list, len(rows), func(i int) {
-			h := rows[i].host
-			if h == nil {
-				ui.Text(c, rows[i].header.String()).FontSize(12).Bold().TextColor(theme.TextMuted).Padding(8, 12, 4, 12).Background(theme.Background)
-				return
-			}
-			color := theme.Text
-			if i == st.row {
-				color = theme.AccentText
-			}
-			row := ui.Row(c).Gap(12).Padding(7, 12).Cursor(ui.CursorPointer).AlignItems(ui.Center)
-			if row.Clicked() {
-				connect = h
-			}
-			row.Children(func() {
-				ui.Row(c).Gap(8).Grow(3).Basis(0).MinWidth(0).AlignItems(ui.Center).Children(func() {
-					ui.Icon(c, icons.Get("server")).FontSize(14).TextColor(color.Alpha(0.7))
-					ui.Text(c, h.Title()).SingleLine().TextColor(color).Grow(1).MinWidth(0)
-				})
-				addr := h.Addr
-				if h.PortOr22() != 22 {
-					addr += ":" + strconv.Itoa(h.PortOr22())
-				}
-				quickColumns(c, color, "", addr, h.User)
+	ui.Themed(c, widgets.ChosenListTheme(theme)).Background(ui.Transparent).Grow(1).MinHeight(0).Children(func() {
+		ui.Column(c).Fill().Border(1, theme.Border).Radius(10).Background(theme.Surface).ClipInset(0, 0, 0, 0, 10).Children(func() {
+			// The list pads its rows by 4 more.
+			ui.Row(c).Gap(12).Padding(6, 16).Background(colors.tableHead).BorderWidth(0, 0, 1, 0).BorderColor(theme.Border).Children(func() {
+				quickColumns(c, theme.TextMuted, locales.HostColName(), locales.HostColHost(), locales.HostColUser())
 			})
-		}).Grow(1).Padding(4).Children(func() {
-			// Only a search lists nothing: with no hosts, the page is
-			// startEmpty.
-			if len(rows) == 0 {
-				widgets.Muted(c, locales.NoMatchingHosts()).Padding(12, 10)
+			st.list.Selected = &st.row
+			st.list.Key = func(i int) any {
+				if rows[i].host == nil {
+					return rows[i].header
+				}
+				return rows[i].host.ID
+			}
+			st.list.Label = func(i int) string {
+				if rows[i].host == nil {
+					return rows[i].header.String()
+				}
+				return rows[i].host.Title()
+			}
+			st.list.Header = func(i int) bool { return rows[i].host == nil }
+			list := ui.List(c, &st.list, len(rows), func(i int) {
+				h := rows[i].host
+				if h == nil {
+					ui.Text(c, rows[i].header.String()).FontSize(12).Bold().TextColor(theme.TextMuted).Padding(8, 12, 4, 12).Background(theme.Background)
+					return
+				}
+				color := theme.Text
+				row := ui.Row(c).Gap(12).Padding(7, 12).Cursor(ui.CursorPointer).AlignItems(ui.Center)
+				if row.Clicked() {
+					connect = h
+				}
+				row.Children(func() {
+					ui.Row(c).Gap(8).Grow(3).Basis(0).MinWidth(0).AlignItems(ui.Center).Children(func() {
+						ui.Icon(c, icons.Get("server")).FontSize(14).TextColor(color.Alpha(0.7))
+						ui.Text(c, h.Title()).SingleLine().TextColor(color).Grow(1).MinWidth(0)
+					})
+					addr := h.Addr
+					if h.PortOr22() != 22 {
+						addr += ":" + strconv.Itoa(h.PortOr22())
+					}
+					quickColumns(c, color, "", addr, h.User)
+				})
+			}).Grow(1).Padding(4).Children(func() {
+				// Only a search lists nothing: with no hosts, the page is
+				// startEmpty.
+				if len(rows) == 0 {
+					widgets.Muted(c, locales.NoMatchingHosts()).Padding(12, 10)
+				}
+			})
+			if list.Submitted() && st.row >= 0 && st.row < len(rows) && rows[st.row].host != nil {
+				connect = rows[st.row].host
 			}
 		})
-		if list.Submitted() && st.row >= 0 && st.row < len(rows) && rows[st.row].host != nil {
-			connect = rows[st.row].host
-		}
 	})
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 		if ui.Button(c, locales.ClearRecents()).Disabled(len(a.hosts.Recent(1)) == 0).Clicked() {

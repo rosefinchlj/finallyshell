@@ -152,6 +152,7 @@ func (a *App) generalPage(c *ui.Context) {
 		}
 	})
 	a.appearanceRow(c)
+	a.windowMaterialRow(c)
 
 	ui.Column(c).Gap(8).Padding(8, 0, 0, 0).Children(func() {
 		ui.Text(c, locales.OptionsTabsAndWindow()).Bold()

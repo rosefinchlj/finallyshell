@@ -11,18 +11,73 @@ import (
 // its look at the start of each frame (useTheme), from the appearance
 // MyGo gives the frame.
 
-// newTheme is MyGo's theme t made compact, with fonts that cover Chinese.
+// newTheme is MyGo's theme t with the metrics and fonts of Windows 11's
+// Fluent design: 4 DIP corners, a compact spacing that keeps the app's
+// dense layout, Segoe UI Variable for Latin text and a font that covers
+// Chinese where it lacks it.
 func newTheme(t *ui.Theme) *ui.Theme {
 	t.Spacing = 3
+	t.Radius = 4
 	t.FontSize = 13
-	t.Font = "Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, WenQuanYi Zen Hei, system-ui"
+	t.FocusRingWidth = 2
+	t.FocusRingOffset = 0
+	t.Font = "Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, WenQuanYi Zen Hei, system-ui"
+	return t
+}
+
+// fluentTheme is t with Windows 11's Fluent colors: the fills and
+// strokes of its controls, its text, accent and semantic colors.
+func fluentTheme(t *ui.Theme) *ui.Theme {
+	if t.Dark {
+		t.Background = ui.Hex("#202020")
+		t.Surface = ui.RGBA(255, 255, 255, 0.06)
+		t.SurfaceHover = ui.RGBA(255, 255, 255, 0.10)
+		t.SurfacePressed = ui.RGBA(255, 255, 255, 0.03)
+		t.Border = ui.RGBA(255, 255, 255, 0.07)
+		t.Text = ui.Hex("#ffffff")
+		t.TextMuted = ui.RGBA(255, 255, 255, 0.77)
+		t.Accent = ui.Hex("#60cdff")
+		t.AccentHover = ui.Hex("#79d6ff")
+		t.AccentPressed = ui.Hex("#4dbfe8")
+		t.AccentText = ui.Hex("#000000")
+		t.Selection = ui.RGBA(96, 205, 255, 0.35)
+		t.Focus = ui.RGBA(96, 205, 255, 0.60)
+		t.Danger = ui.Hex("#ff99a4")
+		t.Warning = ui.Hex("#fce100")
+		t.Success = ui.Hex("#6ccb5f")
+		t.Inverse = ui.Hex("#2b2b2b")
+		t.InverseText = ui.Hex("#ffffff")
+		t.Scrollbar = ui.RGBA(255, 255, 255, 0.35)
+		t.ScrollbarWidth = 4
+		return t
+	}
+	t.Background = ui.Hex("#f3f3f3")
+	t.Surface = ui.RGBA(255, 255, 255, 0.70)
+	t.SurfaceHover = ui.RGBA(249, 249, 249, 0.50)
+	t.SurfacePressed = ui.RGBA(249, 249, 249, 0.30)
+	t.Border = ui.RGBA(0, 0, 0, 0.06)
+	t.Text = ui.Hex("#1a1a1a")
+	t.TextMuted = ui.Hex("#5d5d5d")
+	t.Accent = ui.Hex("#005fb8")
+	t.AccentHover = ui.Hex("#1a6fc4")
+	t.AccentPressed = ui.Hex("#004a91")
+	t.AccentText = ui.Hex("#ffffff")
+	t.Selection = ui.RGBA(0, 95, 184, 0.25)
+	t.Focus = ui.RGBA(0, 95, 184, 0.55)
+	t.Danger = ui.Hex("#c42b1c")
+	t.Warning = ui.Hex("#9d5d00")
+	t.Success = ui.Hex("#0f7b0f")
+	t.Inverse = ui.Hex("#f9f9f9")
+	t.InverseText = ui.Hex("#1a1a1a")
+	t.Scrollbar = ui.RGBA(0, 0, 0, 0.30)
+	t.ScrollbarWidth = 4
 	return t
 }
 
 // The app's two themes, made once: the light one and the dark one.
 var (
-	lightTheme = newTheme(ui.LightTheme())
-	darkTheme  = newTheme(ui.DarkTheme())
+	lightTheme = fluentTheme(newTheme(ui.LightTheme()))
+	darkTheme  = fluentTheme(newTheme(ui.DarkTheme()))
 )
 
 // theme and colors are the theme and the palette of the window being
@@ -34,13 +89,48 @@ var (
 	colors = &lightColors
 )
 
+// look is the theme and palette of an appearance, made when the desktop's
+// preferences change: the system's accent, contrast and text size.
+type look struct {
+	dark   bool
+	prefs  ui.Preferences
+	theme  *ui.Theme
+	colors *palette
+	code   *editor.Theme
+}
+
+var currentLook look
+
+// valid reports whether a look was made.
+func (l look) valid() bool { return l.theme != nil }
+
+// chosenRow is the background of a chosen row of a list: the accent faint
+// over the side panel's color, as Windows 11's lists show a choice,
+// rather than the solid accent the widgets draw.
+func chosenRow() ui.Color { return theme.Accent.Mix(colors.sidebar, 0.86) }
+
 // useTheme gives the frame c builds the app's theme for its appearance,
-// and makes it, with its palette, theme and colors.
+// and makes it, with its palette, theme and colors. The theme follows the
+// desktop's accent color, high contrast and text size, as the default
+// theme does.
 func useTheme(c *ui.Context) {
-	theme, colors = lightTheme, &lightColors
-	if c.Theme().Dark {
-		theme, colors = darkTheme, &darkColors
+	dark := c.Theme().Dark
+	prefs := c.Preferences()
+	if !currentLook.valid() || currentLook.dark != dark || currentLook.prefs != prefs {
+		base, pal, code := lightTheme, &lightColors, codeThemes[0]
+		if dark {
+			base, pal, code = darkTheme, &darkColors, codeThemes[1]
+		}
+		// A theme without the desktop's settings is the app's own, kept
+		// as it is; one with them is its copy, which follows them.
+		th := base
+		if prefs.Accent.A > 0 || prefs.HighContrast || prefs.TextScale > 0 && prefs.TextScale != 1 {
+			th = base.WithPreferences(prefs)
+			code = newCodeTheme(th, pal)
+		}
+		currentLook = look{dark: dark, prefs: prefs, theme: th, colors: pal, code: code}
 	}
+	theme, colors = currentLook.theme, currentLook.colors
 	c.SetTheme(theme)
 }
 
@@ -80,54 +170,54 @@ type palette struct {
 }
 
 var lightColors = palette{
-	sidebar:       ui.Hex("#f3f4f6"),
-	line:          ui.Hex("#e5e7eb"),
-	rowLine:       ui.Hex("#f1f5f9"),
-	frame:         ui.Hex("#d1d5db"),
-	procTable:     ui.Hex("#fafafa"),
+	sidebar:       ui.Hex("#f3f3f3"),
+	line:          ui.Hex("#e5e5e5"),
+	rowLine:       ui.Hex("#f0f0f0"),
+	frame:         ui.Hex("#e5e5e5"),
+	procTable:     ui.Hex("#ffffff"),
 	diskTable:     ui.Hex("#ffffff"),
-	procHead:      ui.Hex("#60a5fa"),
-	procHeadText:  ui.Hex("#ffffff"),
-	cpu:           ui.Hex("#86efac"),
-	mem:           ui.Hex("#fdba74"),
-	swap:          ui.Hex("#93c5fd"),
-	tx:            ui.Hex("#ea580c"),
-	rx:            ui.Hex("#16a34a"),
-	tableHead:     ui.Hex("#f9fafb"),
-	note:          ui.Hex("#f3f4f6"),
-	dangerBanner:  ui.Hex("#fef2f2"),
-	warningBanner: ui.Hex("#fffbeb"),
-	problemText:   ui.Hex("#b91c1c"),
-	warningText:   ui.Hex("#a16207"),
-	activeLine:    ui.Hex("#f6f7f9"),
-	lineNumber:    ui.Hex("#9ca3af"),
+	procHead:      ui.Hex("#f3f3f3"),
+	procHeadText:  ui.Hex("#5d5d5d"),
+	cpu:           ui.Hex("#6ccb5f"),
+	mem:           ui.Hex("#f0a35e"),
+	swap:          ui.Hex("#7ab8e8"),
+	tx:            ui.Hex("#c0501f"),
+	rx:            ui.Hex("#0f7b0f"),
+	tableHead:     ui.Hex("#f9f9f9"),
+	note:          ui.Hex("#f5f5f5"),
+	dangerBanner:  ui.Hex("#fde7e9"),
+	warningBanner: ui.Hex("#fff4ce"),
+	problemText:   ui.Hex("#c42b1c"),
+	warningText:   ui.Hex("#9d5d00"),
+	activeLine:    ui.Hex("#f5f5f5"),
+	lineNumber:    ui.Hex("#8a8a8a"),
 }
 
-// darkColors are lightColors for the dark theme's background (#18181b):
+// darkColors are lightColors for the dark theme's background (#202020):
 // the panels a little lighter than it, the tables in them darker, and
 // the fills under text deep enough for the theme's light text.
 var darkColors = palette{
-	sidebar:       ui.Hex("#202024"),
-	line:          ui.Hex("#2e2e33"),
-	rowLine:       ui.Hex("#232327"),
-	frame:         ui.Hex("#3f3f46"),
-	procTable:     ui.Hex("#1b1b1e"),
-	diskTable:     ui.Hex("#18181b"),
-	procHead:      ui.Hex("#1d4ed8"),
-	procHeadText:  ui.Hex("#ffffff"),
-	cpu:           ui.Hex("#166534"),
-	mem:           ui.Hex("#9a3412"),
-	swap:          ui.Hex("#1e40af"),
-	tx:            ui.Hex("#fb923c"),
-	rx:            ui.Hex("#4ade80"),
-	tableHead:     ui.Hex("#202024"),
-	note:          ui.Hex("#27272a"),
-	dangerBanner:  ui.Hex("#3b1d1f"),
-	warningBanner: ui.Hex("#3a2c12"),
-	problemText:   ui.Hex("#f87171"),
-	warningText:   ui.Hex("#facc15"),
+	sidebar:       ui.Hex("#202020"),
+	line:          ui.Hex("#3a3a3a"),
+	rowLine:       ui.Hex("#2c2c2c"),
+	frame:         ui.Hex("#3f3f3f"),
+	procTable:     ui.Hex("#272727"),
+	diskTable:     ui.Hex("#202020"),
+	procHead:      ui.Hex("#2d2d2d"),
+	procHeadText:  ui.Hex("#c5c5c5"),
+	cpu:           ui.Hex("#4a7a4a"),
+	mem:           ui.Hex("#8a5a2b"),
+	swap:          ui.Hex("#3a5a7a"),
+	tx:            ui.Hex("#f0a35e"),
+	rx:            ui.Hex("#6ccb5f"),
+	tableHead:     ui.Hex("#2b2b2b"),
+	note:          ui.Hex("#2b2b2b"),
+	dangerBanner:  ui.Hex("#442726"),
+	warningBanner: ui.Hex("#433519"),
+	problemText:   ui.Hex("#ff99a4"),
+	warningText:   ui.Hex("#fce100"),
 	activeLine:    ui.RGBA(255, 255, 255, 0.045),
-	lineNumber:    ui.Hex("#71717a"),
+	lineNumber:    ui.Hex("#8a8a8a"),
 }
 
 // Colors that read on both backgrounds.
@@ -135,7 +225,7 @@ var (
 	// folderColor is the app's own folder icon.
 	folderColor = ui.Hex("#eab308")
 	// The side panel's charts: upload and download, and latency.
-	txChart, rxChart, latencyChart = ui.Hex("#fb923c"), ui.Hex("#4ade80"), ui.Hex("#60a5fa")
+	txChart, rxChart, latencyChart = ui.Hex("#f0a35e"), ui.Hex("#6ccb5f"), ui.Hex("#60cdff")
 )
 
 // codeThemes are the file editor's colors on each theme: the editor's
@@ -157,6 +247,9 @@ func newCodeTheme(t *ui.Theme, p *palette) *editor.Theme {
 
 // codeTheme is the file editor's colors in the window being built.
 func codeTheme() *editor.Theme {
+	if currentLook.valid() {
+		return currentLook.code
+	}
 	if theme.Dark {
 		return codeThemes[1]
 	}

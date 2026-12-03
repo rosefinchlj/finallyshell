@@ -77,6 +77,9 @@ type Platform interface {
 	// SetAppearance makes every window light or dark, native title bars
 	// included, or follow the system's appearance.
 	SetAppearance(a config.Appearance)
+	// SetWindowMaterial sets the material behind the main window on
+	// Windows 11: Mica, Acrylic or Solid.
+	SetWindowMaterial(m config.WindowMaterial)
 
 	// OpenWindow opens a secondary window showing view, as spec says, a
 	// child of the window of spec.Parent, or of the main window for "".
@@ -163,8 +166,10 @@ type App struct {
 	termTheme   *terminal.Theme
 	look        appearance // the rest of the terminal's look
 
-	// bottomHidden collapses the bottom panel to its tabs (panelhide.go).
+	// bottomHidden collapses the bottom panel to its tabs (panelhide.go);
+	// leftHidden hides the column on the terminal's left (lefthide.go).
 	bottomHidden bool
+	leftHidden   bool
 	// panelTabsScroll is how far the bottom panel's tabs are scrolled
 	// sideways, where they do not fit.
 	panelTabsScroll ui.ScrollState
@@ -176,8 +181,15 @@ type App struct {
 	rightWidth      float32
 	rightMonitorPct float32
 	// mainW and mainH are the main window's size as it was last drawn,
-	// which the Layout page's thumbnail follows.
+	// which the Layout page's thumbnail follows. mainH leaves out the
+	// title bar the view draws (titlebar.go).
 	mainW, mainH float32
+	// titleBarOn has the main window's view draw its title bar, under the
+	// window controls, as Windows 11 apps do (titlebar.go). cardBackdrop
+	// is set while the terminal card draws its own backdrop, which the
+	// panes then leave transparent (terminal.go).
+	titleBarOn   bool
+	cardBackdrop bool
 	// The Layout page's drag (options_layout.go).
 	layoutUI layoutPageState
 
@@ -342,6 +354,12 @@ func (a *App) current() *Session {
 func (a *App) View(c *ui.Context) {
 	defer a.stopUnseenPolls()
 	useTheme(c)
+	// Over the material, what the view leaves unpainted shows it, veiled
+	// by the window's background as the user's transparency asks.
+	if micaOn(c) {
+		veil := 1 - float32(a.windowTransparency())/100
+		c.Root().Background(theme.Background.Alpha(veil))
+	}
 	a.showNotices(c)
 	a.shortcuts(c)
 	a.saveLayoutAtRest(c)
@@ -354,7 +372,14 @@ func (a *App) View(c *ui.Context) {
 		a.dialogs(c)
 		return
 	}
-	a.mainWindow(c)
+	if a.titleBarOn {
+		ui.Column(c).Fill().Children(func() {
+			a.titleBar(c)
+			ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.mainWindow(c) })
+		})
+	} else {
+		a.mainWindow(c)
+	}
 	a.dialogs(c)
 }
 
@@ -412,11 +437,17 @@ func (a *App) bottomTabs() []bottomTab {
 // window, a panel window's own in it.
 func (a *App) bottomPanel(c *ui.Context, tab *int) {
 	tabs := a.bottomTabs()
-	ui.Column(c).Fill().Background(theme.Background).Children(func() {
-		a.panelTabRow(c, tabs, tab, false)
-		if *tab >= 0 && *tab < len(tabs) {
-			tabs[*tab].page(c)
-		}
+	ui.Column(c).Fill().PaddingY(4).Children(func() {
+		// A shadow rather than a border, which would take the width the
+		// commands' names need.
+		ui.Column(c).Fill().Radius(10).Background(theme.Surface).
+			Shadow(0, 1, 4, 0, theme.Text.Alpha(0.08)).
+			ClipInset(0, 0, 0, 0, 10).Children(func() {
+			a.panelTabRow(c, tabs, tab, false)
+			if *tab >= 0 && *tab < len(tabs) {
+				tabs[*tab].page(c)
+			}
+		})
 	})
 }
 

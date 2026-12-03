@@ -6,6 +6,31 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// terminalCard is the terminal as a card, inset from what is around it
+// and rounded, as Windows 11 apps show their content. The start page is
+// not a terminal: it shows the window's own background, without the
+// terminal's image.
+func (a *App) terminalCard(c *ui.Context) {
+	s := a.current()
+	if s == nil || s.isNewTab() {
+		a.startPage(c, s)
+		return
+	}
+	ui.Column(c).Fill().Padding(4).Children(func() {
+		ui.Column(c).Grow(1).MinHeight(0).Children(func() {
+			card := a.terminalBackdrop(c, 10).Fill().ClipInset(0, 0, 0, 0, 10)
+			a.cardBackdrop = true
+			card.Children(func() { a.terminalArea(c) })
+			a.cardBackdrop = false
+		})
+		// The command bar is under the card, not in it, so that its
+		// corners show the window's background.
+		if a.commandBarOn() {
+			a.commandBar(c, s)
+		}
+	})
+}
+
 // terminalArea shows the active session's terminal, its panes, or what
 // keeps it from showing.
 func (a *App) terminalArea(c *ui.Context) {
@@ -16,7 +41,12 @@ func (a *App) terminalArea(c *ui.Context) {
 	}
 	colors := a.termColors()
 	termText := colors.Foreground
-	area := ui.Column(c.Key(s.ID)).Fill().Background(colors.Background)
+	bg := colors.Background
+	if a.cardBackdrop {
+		// The card behind draws the background, its image included.
+		bg = ui.Transparent
+	}
+	area := ui.Column(c.Key(s.ID)).Fill().Background(bg)
 	a.reconnectShortcut(area, s)
 	area.Children(func() {
 		if s.status != statusConnected {
@@ -24,7 +54,7 @@ func (a *App) terminalArea(c *ui.Context) {
 		}
 		if s.term() != nil {
 			a.paneArea(c, s)
-			if a.commandBarOn() {
+			if a.commandBarOn() && !a.cardBackdrop {
 				a.commandBar(c, s)
 			}
 			return
@@ -43,7 +73,7 @@ func (a *App) terminalArea(c *ui.Context) {
 				ui.Text(c, s.statusText()).TextColor(termText).FontSize(15)
 			}
 		})
-		if a.commandBarOn() {
+		if a.commandBarOn() && !a.cardBackdrop {
 			a.commandBar(c, s) // disabled, until the shell is there
 		}
 	})

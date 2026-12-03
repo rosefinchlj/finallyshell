@@ -238,6 +238,11 @@ func (p *platform) Languages() []string        { return mygo.App.Languages() }
 // SetAppearance makes every window light or dark, or follow the system.
 func (p *platform) SetAppearance(a config.Appearance) { mygo.Theme.SetSource(themeSource(a)) }
 
+// SetWindowMaterial sets the material behind the main window.
+func (p *platform) SetWindowMaterial(m config.WindowMaterial) {
+	p.win.SetVibrancy(windowVibrancy(m))
+}
+
 // themeSource is the appearance a as MyGo names it.
 func themeSource(a config.Appearance) mygo.ThemeSource {
 	switch a.Normal() {
@@ -279,8 +284,29 @@ func (p *platform) TempDir() string {
 func (p *platform) SetFullScreen(on bool) { p.win.SetFullScreen(on) }
 func (p *platform) IsFullScreen() bool    { return p.win.IsFullScreen() }
 
-func mainWindowOptions(workArea mygo.Rectangle) mygo.WindowOptions {
+// windowVibrancy is the material of m: Mica, Acrylic, or none for the
+// window's own background.
+func windowVibrancy(m config.WindowMaterial) mygo.Vibrancy {
+	switch m.Normal() {
+	case config.WindowMaterialAcrylic:
+		return mygo.VibrancyAcrylic
+	case config.WindowMaterialSolid:
+		return ""
+	}
+	return mygo.VibrancyMica
+}
+
+func mainWindowOptions(workArea mygo.Rectangle, material config.WindowMaterial) mygo.WindowOptions {
 	opts := mygo.WindowOptions{Width: 1280, Height: 820, MinWidth: 900, MinHeight: 560}
+	// Windows 11's WinUI look: a hidden native title bar, which the view
+	// draws, and the material behind what it leaves unpainted. Windows 10
+	// and earlier fall back to a solid background (c.Vibrancy is false).
+	if runtime.GOOS == "windows" {
+		opts.TitleBarStyle = mygo.TitleBarHidden
+		opts.TitleBarHeight = app.TitleBarHeight
+		opts.Vibrancy = windowVibrancy(material)
+		opts.BackgroundColor = "light-dark(#f3f3f3, #202020)"
+	}
 	// MyGo centers the window on the primary work area on Windows. Leave one
 	// DIP at the limit because fractional scaling can round the work area up.
 	if workArea.Width > 0 {
@@ -317,12 +343,15 @@ func main() {
 		}
 		plat := &platform{windows: map[app.WindowKind]*childWindow{}}
 		a := app.New(plat)
+		if runtime.GOOS == "windows" {
+			a.EnableTitleBar() // the view draws it (titlebar.go)
+		}
 		a.NewTab() // it starts on the start page
 		var workArea mygo.Rectangle
 		if runtime.GOOS == "windows" {
 			workArea = mygo.Screen.PrimaryDisplay().WorkArea
 		}
-		opts := mainWindowOptions(workArea)
+		opts := mainWindowOptions(workArea, settings.WindowMaterial)
 		opts.Title = locales.AppTitle()
 		opts.Content = ui.View(a.View)
 		plat.win = mygo.NewWindow(opts)

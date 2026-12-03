@@ -50,6 +50,7 @@ const (
 	scFocusBar
 	scLeftPanel
 	scBottomPanel
+	scToggleLeftPanel
 	scSplitRight
 	scSplitDown
 	scZoomPane
@@ -167,6 +168,13 @@ var shortcutActions = []shortcutAction{
 		id: scBottomPanel, title: locales.ScToggleBottomPanel,
 		field: func(s *config.Shortcuts) *string { return &s.ToggleBottomPanel },
 		mac:   keyCombo{ui.Super, ui.KeyJ}, other: keyCombo{ui.Ctrl | ui.Shift, ui.KeyJ},
+	},
+	{
+		// B as VS Code's side bar; Ctrl+B alone is readline's
+		// backward-char, which the shell keeps.
+		id: scToggleLeftPanel, title: locales.ScToggleLeftPanel,
+		field: func(s *config.Shortcuts) *string { return &s.ToggleLeftPanel },
+		mac:   keyCombo{ui.Super | ui.Shift, ui.KeyB}, other: keyCombo{ui.Ctrl | ui.Shift, ui.KeyB},
 	},
 	// The panes' keys (panes.go): Ghostty's on macOS, Windows Terminal's
 	// elsewhere, whose Alt+Shift+= is Alt+Shift+Plus on a US keyboard.
@@ -534,6 +542,8 @@ func (a *App) shortcuts(c *ui.Context) {
 	case pressed(scBottomPanel) && !a.fullScreen.on && a.terminalShown() && a.panelRowOf(a.current()) == nil:
 		// Only where the panel under the terminal shows.
 		a.toggleBottomPanel()
+	case pressed(scToggleLeftPanel) && !a.fullScreen.on:
+		a.toggleLeftPanel()
 	// The panes' keys take their keys only where they act, so that the
 	// shell keeps them elsewhere: Alt and the arrows on Linux and Windows
 	// reach the shell of a session that is not split.

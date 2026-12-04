@@ -99,3 +99,21 @@ func TestLeftPanelHiddenStartPage(t *testing.T) {
 		t.Errorf("a tab for the start page: %+v", r.Bounds)
 	}
 }
+
+// Closing a tab from the row above the content closes it after the row
+// is built: it used to close during the loop over the sessions, which
+// left the rows after it to build with a session that was gone.
+func TestLeftPanelHiddenClosesTab(t *testing.T) {
+	a, _, tt, web, _ := panelApp(t)
+	a.setLeftPanelHidden(true)
+	tt.Frame()
+	if err := tt.Click(locales.CloseSession()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	for _, s := range a.sessions {
+		if s == web {
+			t.Error("the tab did not close")
+		}
+	}
+}

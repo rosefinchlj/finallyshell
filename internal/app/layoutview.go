@@ -291,7 +291,7 @@ func (a *App) centerArea(c *ui.Context, m *mainLayout) {
 			a.terminalCard(c)
 		}
 	}
-	if a.leftHidden {
+	if m.leftHidden {
 		// The sessions' tabs take the left column's place above the
 		// content while it is hidden.
 		ui.Column(c).Fill().Children(func() {

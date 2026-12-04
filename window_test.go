@@ -157,8 +157,13 @@ func TestWindowVibrancy(t *testing.T) {
 		{config.WindowMaterialAcrylic, mygo.VibrancyAcrylic},
 		{config.WindowMaterialSolid, ""},
 	} {
-		if got := windowVibrancy(tc.m); got != tc.want {
-			t.Errorf("%q asks for %q, want %q", tc.m, got, tc.want)
+		want := tc.want
+		if runtime.GOOS != "windows" {
+			// The materials are Windows 11's.
+			want = ""
+		}
+		if got := windowVibrancy(tc.m); got != want {
+			t.Errorf("%q asks for %q, want %q", tc.m, got, want)
 		}
 	}
 }

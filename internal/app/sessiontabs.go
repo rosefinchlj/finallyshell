@@ -27,23 +27,33 @@ func (a *App) sessionTabs(c *ui.Context) {
 	if micaOn(c) {
 		bg = ui.Transparent
 	}
+	var closing *Session
 	ui.Row(c).Height(34).Shrink(0).AlignItems(ui.Center).Padding(4, 6).Gap(4).Background(bg).Children(func() {
 		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
 			for i, s := range a.sessions {
 				if s.isPanelTab() {
 					continue
 				}
-				a.sessionTab(c, s, i == a.active, i)
+				if a.sessionTab(c, s, i == a.active, i) {
+					closing = s
+				}
 			}
 		})
 		if widgets.IconButton(c, "plus", locales.NewTab()).Clicked() {
 			a.NewTab()
 		}
 	})
+	// Closing a tab here would take it out of a.sessions while the rows
+	// after it are still to be built, as it would in the session list
+	// (sidebar.go): close it once the row is built.
+	if closing != nil {
+		a.requestCloseSession(closing)
+	}
 }
 
-// sessionTab is the tab of s, of the sessions' row, chosen when active.
-func (a *App) sessionTab(c *ui.Context, s *Session, active bool, i int) {
+// sessionTab is the tab of s, of the sessions' row, chosen when active;
+// it reports whether the user asked to close it.
+func (a *App) sessionTab(c *ui.Context, s *Session, active bool, i int) (closed bool) {
 	row := ui.Row(c).Gap(6).Padding(4, 6).Radius(6).AlignItems(ui.Center).Shrink(0).
 		Role(ui.RoleTab).Label(listLabel(s)).AccessSelected(active)
 	if active {
@@ -56,7 +66,7 @@ func (a *App) sessionTab(c *ui.Context, s *Session, active bool, i int) {
 	}
 	row.ContextMenu(func(m *ui.Menu) {
 		if m.Item(locales.Close()).Danger().Chosen() {
-			a.requestCloseSession(s)
+			closed = true
 		}
 	})
 	row.Children(func() {
@@ -64,8 +74,9 @@ func (a *App) sessionTab(c *ui.Context, s *Session, active bool, i int) {
 		ui.Text(c, listLabel(s)).FontSize(12).SingleLine().Ellipsis("…").MaxWidth(180)
 		if active || row.Hovered() {
 			if widgets.IconButton(c, "x", locales.CloseSession()).Size(16, 16).Clicked() {
-				a.requestCloseSession(s)
+				closed = true
 			}
 		}
 	})
+	return closed
 }

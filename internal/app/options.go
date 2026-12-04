@@ -1,6 +1,8 @@
 package app
 
 import (
+	"slices"
+
 	"finallyshell/internal/config"
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
@@ -110,11 +112,34 @@ var optionPages = []optionPage{
 }
 
 // openOptions opens the options window, or brings it to the front.
-func (a *App) openOptions() { a.openWindow(optionsWindow, a.optionsView) }
+func (a *App) openOptions() {
+	a.optionsFrom = a.mainWin // its pages show and set that window's layout
+	a.openWindow(optionsWindow, a.optionsView)
+}
+
+// optionsMainWin is the main window the options pages act on: the one
+// the window was opened from, or the first when that one has closed.
+func (a *App) optionsMainWin() *mainWin {
+	if w := a.optionsFrom; w != nil && slices.Contains(a.wins, w) {
+		return w
+	}
+	if len(a.wins) == 0 {
+		return nil
+	}
+	return a.wins[0]
+}
 
 // optionsView is the options window: the pages, and Done below them.
 // The options apply as they change, so there is nothing to confirm.
 func (a *App) optionsView(c *ui.Context) {
+	w := a.optionsMainWin()
+	if w == nil {
+		return
+	}
+	a.in(w, func() { a.optionsPages(c) })
+}
+
+func (a *App) optionsPages(c *ui.Context) {
 	pages := make([]widgets.NavPage, len(optionPages))
 	for i, p := range optionPages {
 		pages[i] = widgets.NavPage{ID: p.id, Parent: p.parent, Title: p.title, View: func(c *ui.Context) {

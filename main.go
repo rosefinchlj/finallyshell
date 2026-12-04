@@ -435,6 +435,11 @@ func (p *platform) mainWindow(kind app.WindowKind) *mygo.Window {
 // windowVibrancy is the material of m: Mica, Acrylic, or none for the
 // window's own background.
 func windowVibrancy(m config.WindowMaterial) mygo.Vibrancy {
+	if runtime.GOOS != "windows" {
+		// The materials are Windows 11's; elsewhere the window keeps its
+		// own background.
+		return ""
+	}
 	switch m.Normal() {
 	case config.WindowMaterialAcrylic:
 		return mygo.VibrancyAcrylic

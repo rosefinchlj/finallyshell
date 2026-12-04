@@ -229,8 +229,11 @@ type App struct {
 	// names their kinds.
 	winCount int
 	// managerFrom is the main window the connection manager was opened
-	// from, where the connections it opens go (connectTarget).
+	// from, where the connections it opens go (connectTarget), and
+	// optionsFrom the one the options window was opened from, whose
+	// layout its pages show and set.
 	managerFrom *mainWin
+	optionsFrom *mainWin
 
 	plat     Platform
 	settings config.Settings

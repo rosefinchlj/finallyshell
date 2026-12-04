@@ -99,6 +99,19 @@ moves, the panel's hide, maximize and window buttons, the session list's
 two pages and header buttons, "Close all" in its blank area and the
 monitor's own context menu work in the block's new place.
 
+The whole left column can be hidden, the server monitor and the session
+list or connections with it: press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>
+(<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on macOS), click the chevron
+button at the left of the window's title bar, or clear "Show left column"
+on the Layout page. While it is hidden, the sessions show as tabs above
+the terminal, where a click chooses one and its x closes it, and the
+terminal takes the column's full width. The chevron at the title bar's
+left turns into a "show" button, as the shortcut does; whether the column
+is hidden is saved in `settings.json` for this computer, and full screen
+still shows the terminal alone. The Layout page's "Show command bar"
+check box shows or hides the command bar under the terminal, as the
+Terminal page does.
+
 The bottom panel can collapse to its row of tabs, which stays at the
 bottom, and the terminal takes the rest of the height. The chevron at the
 right end of the tab row, before "Open in new window", hides the panel
@@ -624,8 +637,10 @@ In both the connection manager and the Connections page, Ctrl-click
 a range. Right-click a selected row and choose "Connect Selected", or
 press Enter, to open only the selected, visible connections in tree order.
 Selected folders do not include their contents automatically; deleted
-connections are skipped. More than 10 connections asks first. Other row
-menu actions still apply to the row the menu was opened on. Enter uses
+connections are skipped. More than 10 connections asks first. "Delete
+Selected" moves the selected connections to the deleted ones, asking
+once; they can be restored from there as one. Other row menu actions
+still apply to the row the menu was opened on. Enter uses
 the visible selection even when the keyboard cursor is on a different,
 unselected row. F2 and Delete act on the keyboard cursor only while its
 row is selected.
@@ -1519,6 +1534,9 @@ Background image:
   or "Remove", deletes the old copy.
 - Fit: Cover (cropped), Contain or Tile. Opacity: 5% to 100%, 30% by
   default.
+- Without an image, Terminal transparency (0% to 100%, 0 by default) lets
+  the window's material show through the color scheme's background; with
+  an image it is disabled.
 - A file that is not an image, or cannot be read, only shows an error. It
   is not copied and does not replace the current image.
 - If the copy goes missing (or the name in `settings.json` is not one of
@@ -2424,6 +2442,13 @@ file icon theme page under [File icon themes](#file-icon-themes).
   runs. Light and Dark force it. Every window switches at once, native
   title bars included, and the app starts in the saved appearance. The
   terminal keeps its color scheme in both. Saved as `appearance`.
+- Window material (Windows 11): Mica (the default) tints the window with
+  the wallpaper, Acrylic blurs what is behind it, and Solid paints the
+  window's own background. The title bar, the left column and the space
+  around the content show it; the terminal and the lists stay opaque.
+  The transparency slider beside it sets how much of the material shows
+  through, from 100% to a nearly solid 10%. Saved as `windowMaterial`
+  and `windowTransparency`.
 - Select new tabs automatically (on by default): switch to a new
   connection once it opens. When off, new sessions open in the background
   and the current session stays selected; if no session is selected, the

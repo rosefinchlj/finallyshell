@@ -320,6 +320,12 @@ func (a *App) backgroundOpacity() float32 {
 // rounded by radius.
 func (a *App) terminalBackdrop(c *ui.Context, radius float32) ui.Element {
 	bg := a.termColors().Background
+	if n := a.settings.TermTransparency; n > 0 && micaOn(c) {
+		// The window's material shows through the terminal's background;
+		// without a material, the light window behind would leave the
+		// terminal's light text unreadable.
+		bg = bg.Alpha(1 - float32(min(n, 100))/100)
+	}
 	e := ui.Box(c).Background(bg).Radius(radius)
 	if img := a.backgroundImage(); img != nil {
 		fit, opacity := a.settings.TermBackgroundFit, a.backgroundOpacity()

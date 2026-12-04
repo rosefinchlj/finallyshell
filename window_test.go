@@ -1,10 +1,12 @@
 package main
 
 import (
+	"runtime"
 	"slices"
 	"testing"
 
 	"finallyshell/internal/app"
+	"finallyshell/internal/config"
 
 	"github.com/egoist/mygo"
 )
@@ -28,6 +30,22 @@ func TestMainWindowOptionsFitsWorkArea(t *testing.T) {
 				t.Errorf("size = %v, minimum = %v, want %v and %v", size, minSize, tt.size, tt.minSize)
 			}
 		})
+	}
+}
+
+// On Windows the main window hides its native title bar for the view's
+// own, and asks for Mica behind what the view leaves unpainted.
+func TestMainWindowOptionsChrome(t *testing.T) {
+	opts := mainWindowOptions(mygo.Rectangle{})
+	if runtime.GOOS != "windows" {
+		if opts.TitleBarStyle != "" || opts.Vibrancy != "" {
+			t.Errorf("chrome on %s: %+v", runtime.GOOS, opts)
+		}
+		return
+	}
+	if opts.TitleBarStyle != mygo.TitleBarHidden || opts.TitleBarHeight != app.TitleBarHeight ||
+		opts.Vibrancy != mygo.VibrancyMica {
+		t.Errorf("chrome %+v", opts)
 	}
 }
 
@@ -113,5 +131,21 @@ func TestPlaceAt(t *testing.T) {
 	}
 	if x, y := placeAt(mygo.Point{X: 5000, Y: 300}, size, parent, content, mygo.Rectangle{}); x != 4999 || y != 270 {
 		t.Errorf("no work area: (%d, %d)", x, y)
+	}
+}
+
+// The settings' material names the material MyGo asks the window for.
+func TestWindowVibrancy(t *testing.T) {
+	for _, tc := range []struct {
+		m    config.WindowMaterial
+		want mygo.Vibrancy
+	}{
+		{config.WindowMaterialMica, mygo.VibrancyMica},
+		{config.WindowMaterialAcrylic, mygo.VibrancyAcrylic},
+		{config.WindowMaterialSolid, ""},
+	} {
+		if got := windowVibrancy(tc.m); got != tc.want {
+			t.Errorf("%q asks for %q, want %q", tc.m, got, tc.want)
+		}
 	}
 }

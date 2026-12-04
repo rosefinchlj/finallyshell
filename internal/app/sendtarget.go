@@ -269,7 +269,7 @@ func (a *App) pickerRow(c *ui.Context, s *Session) {
 	}
 	row.Children(func() {
 		ui.Checkbox(c, &on, "").Label(locales.SendToTip(s.label())).Shrink(0)
-		sessionMark(c, s, false)
+		sessionMark(c, s)
 		ui.Text(c, s.label()).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 	})
 	if row.Clicked() {
@@ -306,7 +306,7 @@ func (a *App) sendAskDialog(c *ui.Context) {
 			ui.Scroll(c).MaxHeight(240).Gap(4).Padding(8).Radius(6).Background(colors.note).Children(func() {
 				for _, s := range q.sessions {
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-						sessionMark(c, s, false)
+						sessionMark(c, s)
 						ui.Text(c, s.label()).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 						widgets.Muted(c, s.target()).FontSize(12).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 					})

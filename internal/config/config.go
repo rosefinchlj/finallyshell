@@ -29,6 +29,14 @@ type Settings struct {
 	// Appearance is whether the app is light or dark: AppearanceLight,
 	// AppearanceDark, or AppearanceSystem (or "") to follow the system's.
 	Appearance Appearance `json:"appearance,omitempty"`
+	// WindowMaterial is the material behind the window on Windows 11:
+	// WindowMaterialMica (or "") for Mica, WindowMaterialAcrylic for
+	// Acrylic, or WindowMaterialSolid for none. Other systems ignore it.
+	WindowMaterial WindowMaterial `json:"windowMaterial,omitempty"`
+	// WindowTransparency is how much of that material shows through the
+	// window's background, in percent: 100 (or 0, the default) shows it
+	// wholly, and 10 leaves the window nearly solid.
+	WindowTransparency int `json:"windowTransparency,omitempty"`
 
 	// The sizes of the window's panes, as the user last dragged their
 	// dividers: the left column's and the folder tree's widths in DIPs,
@@ -57,6 +65,11 @@ type Settings struct {
 	// BottomPanelHidden collapses the bottom panel under the terminal to
 	// its row of tabs, as the user left it.
 	BottomPanelHidden bool `json:"bottomPanelHidden,omitempty"`
+	// LeftPanelHidden hides the column on the terminal's left, the server
+	// monitor and the session list or connections, as the user left it:
+	// the terminal takes its width, and a strip at the left edge shows it
+	// again.
+	LeftPanelHidden bool `json:"leftPanelHidden,omitempty"`
 	// BottomPanelSide is where the bottom panel is: "" under the
 	// terminal, PanelRight in a column on the terminal's right. Read only
 	// from a file without the slots below (BottomPanelSlot).
@@ -206,6 +219,10 @@ type Settings struct {
 	// color scheme's background, in percent from 1 to 100: 0 for
 	// DefaultBackgroundOpacity.
 	TermBackgroundOpacity float32 `json:"termBackgroundOpacity,omitempty"`
+	// TermTransparency is how much of the window's material shows through
+	// the terminal when it has no background image, in percent: 0 is the
+	// color scheme's solid background.
+	TermTransparency int `json:"termTransparency,omitempty"`
 
 	// The Transfers page of the options.
 	//
@@ -379,6 +396,30 @@ func (a Appearance) Normal() Appearance {
 		return a
 	}
 	return AppearanceSystem
+}
+
+// WindowMaterial is the material behind the window on Windows 11, as the
+// General page of the options offers it.
+type WindowMaterial string
+
+const (
+	// WindowMaterialMica tints the window with the desktop wallpaper;
+	// "" is Mica too.
+	WindowMaterialMica WindowMaterial = "mica"
+	// WindowMaterialAcrylic blurs what is behind the window.
+	WindowMaterialAcrylic WindowMaterial = "acrylic"
+	// WindowMaterialSolid paints the window's own background.
+	WindowMaterialSolid WindowMaterial = "solid"
+)
+
+// Normal returns m as one of the three materials: a value this version
+// does not know, "" included, is Mica.
+func (m WindowMaterial) Normal() WindowMaterial {
+	switch m {
+	case WindowMaterialAcrylic, WindowMaterialSolid:
+		return m
+	}
+	return WindowMaterialMica
 }
 
 // RightClick is what a right click in a terminal does (Settings.RightClick).

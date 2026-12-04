@@ -57,8 +57,12 @@ func (a *App) openBottomTab(tab int) {
 // collapsedMainArea is the main area while the bottom panel is collapsed:
 // the terminal over the panel's row of tabs.
 func (a *App) collapsedMainArea(c *ui.Context) {
-	ui.Column(c).Fill().Background(theme.Background).Children(func() {
-		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalArea(c) })
+	bg := theme.Background
+	if micaOn(c) {
+		bg = ui.Transparent
+	}
+	ui.Column(c).Fill().Background(bg).Children(func() {
+		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCard(c) })
 		a.panelTabRow(c, a.bottomTabs(), &a.bottomTab, true)
 	})
 }
@@ -171,6 +175,14 @@ func (a *App) bottomPanelMenu(m *ui.Menu) {
 	m.Separator()
 	if m.Item(a.movePanelLabel()).Chosen() {
 		a.setPanelOnRight(!a.panelOnRight())
+	}
+	m.Separator()
+	left := locales.HideLeftColumn()
+	if a.leftHidden {
+		left = locales.ShowLeftPanel()
+	}
+	if m.Item(left).Chosen() {
+		a.toggleLeftPanel()
 	}
 	m.Separator()
 	a.layoutMenuItem(m)

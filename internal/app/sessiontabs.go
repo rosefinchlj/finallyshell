@@ -1,0 +1,59 @@
+package app
+
+import (
+	"finallyshell/internal/widgets"
+	"finallyshell/locales"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// sessionTabs is the row of the sessions' tabs above the content while the
+// left column is hidden: a click chooses a session, its x closes it, and
+// the plus opens a new tab.
+func (a *App) sessionTabs(c *ui.Context) {
+	bg := theme.Background
+	if micaOn(c) {
+		bg = ui.Transparent
+	}
+	ui.Row(c).Height(34).Shrink(0).AlignItems(ui.Center).Padding(4, 6).Gap(4).Background(bg).Children(func() {
+		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
+			for i, s := range a.sessions {
+				if s.isPanelTab() {
+					continue
+				}
+				a.sessionTab(c, s, i == a.active, i)
+			}
+		})
+		if widgets.IconButton(c, "plus", locales.NewTab()).Clicked() {
+			a.NewTab()
+		}
+	})
+}
+
+// sessionTab is the tab of s, of the sessions' row, chosen when active.
+func (a *App) sessionTab(c *ui.Context, s *Session, active bool, i int) {
+	row := ui.Row(c).Gap(6).Padding(4, 6).Radius(6).AlignItems(ui.Center).Shrink(0).
+		Role(ui.RoleTab).Label(listLabel(s)).AccessSelected(active)
+	if active {
+		row.Background(chosenRow()).TextColor(theme.Text)
+	} else if row.Hovered() {
+		row.Background(theme.SurfaceHover)
+	}
+	if row.Clicked() {
+		a.active = i
+	}
+	row.ContextMenu(func(m *ui.Menu) {
+		if m.Item(locales.Close()).Danger().Chosen() {
+			a.requestCloseSession(s)
+		}
+	})
+	row.Children(func() {
+		sessionMark(c, s)
+		ui.Text(c, listLabel(s)).FontSize(12).SingleLine().Ellipsis("…").MaxWidth(180)
+		if active || row.Hovered() {
+			if widgets.IconButton(c, "x", locales.CloseSession()).Size(16, 16).Clicked() {
+				a.requestCloseSession(s)
+			}
+		}
+	})
+}

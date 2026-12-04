@@ -332,6 +332,11 @@ func (p *platform) Languages() []string        { return mygo.App.Languages() }
 // SetAppearance makes every window light or dark, or follow the system.
 func (p *platform) SetAppearance(a config.Appearance) { mygo.Theme.SetSource(themeSource(a)) }
 
+// SetWindowMaterial sets the material behind the main window.
+func (p *platform) SetWindowMaterial(m config.WindowMaterial) {
+	p.win.SetVibrancy(windowVibrancy(m))
+}
+
 // themeSource is the appearance a as MyGo names it.
 func themeSource(a config.Appearance) mygo.ThemeSource {
 	switch a.Normal() {
@@ -397,8 +402,32 @@ func (p *platform) mainWindow(kind app.WindowKind) *mygo.Window {
 	return nil
 }
 
+// windowVibrancy is the material of m: Mica, Acrylic, or none for the
+// window's own background.
+func windowVibrancy(m config.WindowMaterial) mygo.Vibrancy {
+	switch m.Normal() {
+	case config.WindowMaterialAcrylic:
+		return mygo.VibrancyAcrylic
+	case config.WindowMaterialSolid:
+		return ""
+	}
+	return mygo.VibrancyMica
+}
+
 func mainWindowOptions(workArea mygo.Rectangle) mygo.WindowOptions {
 	opts := mygo.WindowOptions{Width: 1280, Height: 820, MinWidth: 900, MinHeight: 560}
+	// Windows 11's WinUI look: a hidden native title bar, which the view
+	// draws, and a material behind what it leaves unpainted. The window is
+	// always created with Mica, even when the settings ask for another
+	// material, as MyGo needs one at creation to show materials later:
+	// main sets the chosen one right after. Windows 10 and earlier fall
+	// back to a solid background (c.Vibrancy is false).
+	if runtime.GOOS == "windows" {
+		opts.TitleBarStyle = mygo.TitleBarHidden
+		opts.TitleBarHeight = app.TitleBarHeight
+		opts.Vibrancy = mygo.VibrancyMica
+		opts.BackgroundColor = "light-dark(#f3f3f3, #202020)"
+	}
 	// MyGo centers the window on the primary work area on Windows. Leave one
 	// DIP at the limit because fractional scaling can round the work area up.
 	if workArea.Width > 0 {
@@ -436,6 +465,9 @@ func main() {
 		}
 		plat := &platform{windows: map[app.WindowKind]*childWindow{}}
 		a := app.New(plat)
+		if runtime.GOOS == "windows" {
+			a.EnableTitleBar() // the view draws it (titlebar.go)
+		}
 		a.NewTab() // it starts on the start page
 		var workArea mygo.Rectangle
 		if runtime.GOOS == "windows" {
@@ -447,6 +479,9 @@ func main() {
 		plat.win = mygo.NewWindow(opts)
 		plat.focused = []app.WindowKind{app.WindowMain}
 		plat.win.OnFocus(func() { plat.focus(app.WindowMain) })
+		// Created with Mica, the window can take the material the settings
+		// ask for now, and another later.
+		plat.SetWindowMaterial(settings.WindowMaterial)
 		plat.win.OnLeaveFullScreen(a.WindowLeftFullScreen)
 		// The close button may hide the window to the tray, or ask first;
 		// a quit may ask too (closing.go in internal/app).

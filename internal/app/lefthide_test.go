@@ -1,0 +1,86 @@
+package app
+
+import (
+	"testing"
+
+	"finallyshell/internal/config"
+	"finallyshell/locales"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// The left column hides to a strip at the window's left edge, and the
+// terminal takes its width; the strip and the shortcut show it again, and
+// the choice is kept at the next start.
+func TestLeftPanelHidden(t *testing.T) {
+	a, p, tt, _, _ := panelApp(t)
+	// The session fills its screen with a color of its own; the same
+	// shows at the left column's x once the terminal takes the width.
+	termBg := pixel(tt, 700, 400, 1)
+	if got := pixel(tt, 60, 400, 1); got == termBg {
+		t.Fatal("the terminal shows at the left column's x already")
+	}
+	a.setLeftPanelHidden(true)
+	tt.Frame()
+	if !a.leftHidden || !config.LoadSettings().LeftPanelHidden {
+		t.Fatalf("hidden %v, saved %v", a.leftHidden, config.LoadSettings().LeftPanelHidden)
+	}
+	if m := a.layoutNow(1280, 820); !m.leftHidden || m.hasLT || m.hasLB {
+		t.Errorf("layout hidden %v, left %v/%v", m.leftHidden, m.hasLT, m.hasLB)
+	}
+	if r, ok := tt.Find("web-1"); !ok || r.Y > 60 {
+		t.Errorf("the session tab at %+v, not above the content", r)
+	}
+	if got := pixel(tt, 60, 400, 1); got != termBg {
+		t.Errorf("the terminal does not take the width: %v, want %v", got, termBg)
+	}
+	if _, ok := tt.Find(locales.ShowLeftPanel()); ok {
+		t.Error("a strip's Show button, which the title bar's makes unnecessary")
+	}
+	saveShot(t, tt, "left-hidden-en.png")
+
+	// The shortcut shows it again.
+	k := a.shortcut(scToggleLeftPanel)
+	tt.Key(k.Mods, k.Key)
+	tt.Frame()
+	if a.leftHidden || config.LoadSettings().LeftPanelHidden {
+		t.Errorf("shown %v, saved %v", a.leftHidden, config.LoadSettings().LeftPanelHidden)
+	}
+	if r, ok := tt.Find("web-1"); !ok || r.Y < 300 {
+		t.Fatalf("the session row at %+v; texts %q", r, tt.Texts())
+	}
+
+	// Chinese.
+	p.SetLocale("zh-Hans")
+	tt.Frame()
+	tt.Key(k.Mods, k.Key)
+	tt.Frame()
+	if !a.leftHidden || tt.HasText("显示左侧栏") {
+		t.Errorf("hidden %v, or a strip's label", a.leftHidden)
+	}
+	saveShot(t, tt, "left-hidden-zh.png")
+	tt.Key(k.Mods, k.Key)
+	tt.Frame()
+	if a.leftHidden {
+		t.Error("the Chinese view did not show the left column")
+	}
+}
+
+// leftPanelHidden is read back at the next start.
+func TestLeftPanelHiddenRestored(t *testing.T) {
+	a, p := testApp(t)
+	a.setLeftPanelHidden(true)
+	b := New(p)
+	if !b.leftHidden {
+		t.Error("not read back")
+	}
+	tt := ui.NewTester(b.View, 1280, 820)
+	tt.Frame()
+	if m := b.layoutNow(1280, 820); !m.leftHidden || m.hasLT || m.hasLB {
+		t.Errorf("layout hidden %v, left %v/%v", m.leftHidden, m.hasLT, m.hasLB)
+	}
+	a.setLeftPanelHidden(false)
+	if b := New(p); b.leftHidden {
+		t.Error("shown not read back")
+	}
+}

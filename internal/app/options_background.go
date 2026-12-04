@@ -69,12 +69,23 @@ func (a *App) backgroundPage(c *ui.Context) {
 				}
 			})
 		}).Description(locales.BackgroundOpacityHint())
+		ui.Field(c, locales.TermTransparency(), func() {
+			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+				pct := float64(a.settings.TermTransparency)
+				if ui.Slider(c, &pct, 0, 100).Width(220).Label(locales.TermTransparency()).
+					Disabled(a.settings.TermBackground != "").Changed() {
+					n := int(math.Round(pct))
+					a.changeTerminalSettings(func() { a.settings.TermTransparency = n })
+				}
+				ui.Text(c, fmt.Sprintf("%d%%", a.settings.TermTransparency)).Width(40)
+			})
+		}).Description(locales.TermTransparencyHint())
 	})
 	a.lookPreview(c, false)
 	s := a.settings
 	a.lookFooter(c, locales.LookAppliesNow(), func() {
-		a.settings.TermBackgroundFit, a.settings.TermBackgroundOpacity = "", 0
-	}, s.TermBackgroundFit == "" && s.TermBackgroundOpacity == 0)
+		a.settings.TermBackgroundFit, a.settings.TermBackgroundOpacity, a.settings.TermTransparency = "", 0, 0
+	}, s.TermBackgroundFit == "" && s.TermBackgroundOpacity == 0 && s.TermTransparency == 0)
 }
 
 // imageErrorText says why the background image does not show, or "".

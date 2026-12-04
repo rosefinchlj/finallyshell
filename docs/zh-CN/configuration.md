@@ -131,6 +131,8 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 |---|---|---|
 | `language` | 界面语言：`en` 或 `zh-Hans`。 | 跟随系统。 |
 | `appearance` | `light` 或 `dark` 固定应用的外观；`system` 跟随系统。 | 跟随系统（不认识的值也一样）。 |
+| `windowMaterial` | Windows 11 下窗口后面的材质：`mica`（或 `""`）、`acrylic`（模糊窗口后面的内容）、`solid`（画窗口自己的背景）。其他系统忽略。 | `mica`。 |
+| `windowTransparency` | 材质从窗口背景里透出的比例，单位是百分比：100（或默认的 0）完全透出，10 时窗口接近实色。 | 100。 |
 | `noAutoSelectTab` | `true` 时新会话在后台打开。 | 选中新会话。 |
 | `minimizeToTray` | `true` 时关闭主窗口会把它隐藏到托盘。 | 关闭就退出。 |
 | `noConfirmClose` | `true` 时有会话打开也不问，直接关闭、退出。 | 先问。 |
@@ -158,6 +160,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `termBackground` | 背景图片副本的文件名。 | 没有图片。 |
 | `termBackgroundFit` | `contain` 或 `tile`。 | 铺满。 |
 | `termBackgroundOpacity` | 图片的不透明度（百分比），5 到 100。 | 30 |
+| `termTransparency` | 没有背景图时，终端透出窗口材质的比例（百分比）；0 为配色的实色背景。 | 0 |
 | `keepManagerOpen` | `true` 时连接后不关闭连接管理器。 | 关闭。 |
 | `fileIconTheme` | `minimal`、`bundled:seti` 或 `<发布者>.<名称>/<主题 ID>`。 | Material Icon Theme |
 | `sftpQuickDelete` | 在文件面板右键菜单中显示“快速删除（rm）”。仅保存在本机。 | 关闭 |
@@ -179,6 +182,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `procListPercent`、`procFieldsPercent` | “进程”页里进程列表（在详情上方）所占的比例，和详情里字段（在环境变量旁边）所占的比例，单位是百分比。 | 程序的默认值。 |
 | `netListPercent` | “网络”页里表格（在连接和路由追踪标签上方）所占的比例，单位是百分比。 | 程序的默认值。 |
 | `bottomPanelHidden` | `true` 把终端下方的底部面板收起，只留一行标签；面板在右边时隐藏右边那一栏。 | 展开。 |
+| `leftPanelHidden` | `true` 隐藏终端左边的一栏，连同服务器监控和会话列表（或连接）；终端拿走它的宽度，左边缘留一条窄条重新显示这一栏。 | 显示。 |
 | `monitorSlot`、`sessionListSlot`、`bottomPanelSlot` | 服务器监控、会话列表和底部面板的位置（选项的“布局”页）：`leftTop`、`leftBottom`、`rightTop`、`rightBottom` 或 `underTerminal`。监控和会话列表可以是 `underTerminal` 以外的任何一个；面板可以是 `underTerminal`、`rightTop` 或 `rightBottom`。两块在同一个位置、一块在它不能去的位置，或三个缺了一个，都按默认布局读。 | 监控 `leftTop`，会话列表 `leftBottom`，面板 `underTerminal`；文件里三个都没有时改读 `bottomPanelSide` 和 `monitorSide`。 |
 | `bottomPanelSide` | 已由 `bottomPanelSlot` 取代，只在文件里没有这几个位置键时读取：`right` 把底部面板放到右栏下部。仍和位置键一起写入（面板在右栏时为 `right`），给旧版本的程序读。 | `""`，在终端下方。 |
 | `rightPanelWidth` | 终端右边那一栏的宽度，单位 DIP，最后一次拖动的结果，不论里面放的是哪几块：面板在里面时至少 410，否则至少 180。 | 程序的默认值（460）。 |
@@ -209,7 +213,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `auto` | `true` 时自动同步。 | 关闭。 |
 | `interval` | 自动同步的间隔分钟数：5、15、30 或 60。 | 15 |
 
-`settings.json` 的每个键要么同步，要么留在各自的电脑上，两个列表是 `internal/config/sync.go` 里的 `syncedSettings` 和 `localSettings`。留在本机的有：`sidebarWidth`、`monitorPercent`、`terminalPercent`、`treeWidth`、`procListPercent`、`procFieldsPercent`、`netListPercent`、`monitorHidden`、`bottomPanelHidden`、`bottomPanelSide`、`rightPanelWidth`、`monitorSide`、`rightMonitorPercent`、`monitorSlot`、`sessionListSlot`、`bottomPanelSlot`、`commandEditorShown`、`commandEditorWidth`、`commandEditorPercent`、`commandEditorNoEnter`、`commandEditorClear`、`termBackground`、`localShell`、`sshAgent`、`downloadDir`、`askDownloadDir`、`sftpQuickDelete`、`noConfirmSftpQuickDelete`、`sync`、`geoLocations`、`geoLocationsV6`、`geoOnline`、`leftPanelPage` 和 `connectionTreeExpanded`（左侧面板显示哪一页、展开了哪些文件夹，是这台电脑上窗口留下的样子，和窗格大小一样），以及从 VSIX 安装或在编辑器扩展里找到的 `fileIconTheme`。
+`settings.json` 的每个键要么同步，要么留在各自的电脑上，两个列表是 `internal/config/sync.go` 里的 `syncedSettings` 和 `localSettings`。留在本机的有：`sidebarWidth`、`monitorPercent`、`terminalPercent`、`treeWidth`、`procListPercent`、`procFieldsPercent`、`netListPercent`、`monitorHidden`、`bottomPanelHidden`、`leftPanelHidden`、`bottomPanelSide`、`rightPanelWidth`、`windowMaterial`、`windowTransparency`、`monitorSide`、`rightMonitorPercent`、`monitorSlot`、`sessionListSlot`、`bottomPanelSlot`、`commandEditorShown`、`commandEditorWidth`、`commandEditorPercent`、`commandEditorNoEnter`、`commandEditorClear`、`termBackground`、`localShell`、`sshAgent`、`downloadDir`、`askDownloadDir`、`sftpQuickDelete`、`noConfirmSftpQuickDelete`、`sync`、`geoLocations`、`geoLocationsV6`、`geoOnline`、`leftPanelPage` 和 `connectionTreeExpanded`（左侧面板显示哪一页、展开了哪些文件夹，是这台电脑上窗口留下的样子，和窗格大小一样），以及从 VSIX 安装或在编辑器扩展里找到的 `fileIconTheme`。
 
 另有两个文件属于同步，和 `hosts.json` 放在一起：
 

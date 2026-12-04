@@ -2,6 +2,24 @@
 
 Each version's notes, newest first, in English and Simplified Chinese. A release's notes on GitHub and in the app's update window are its section here; see [Releasing](docs/en/development.md#releasing).
 
+## 0.5.1
+
+### English
+
+- Follow Windows 11's Fluent look: Segoe UI Variable, Fluent colors, rounded cards and pale selection.
+- The main window draws a 32 DIP title bar under the window controls, with a button for the left column, over Mica, Acrylic or a solid background; the window's and the terminal's transparency can be set.
+- Hide the left column; the sessions then show as tabs above the terminal.
+- The bottom panel is a card, and the Layout page can hide the command bar.
+- Delete the connections selected together in the connection manager and the Connections page.
+
+### 简体中文
+
+- 界面跟随 Windows 11 的 Fluent 风格：Segoe UI Variable、Fluent 配色、圆角卡片和浅色选中。
+- 主窗口在窗口按钮下自绘 32 DIP 标题栏，带左栏按钮，背景可用 Mica、亚克力或纯色；窗口和终端透明度可调。
+- 左侧栏可以隐藏，会话改为显示在终端上方的标签。
+- 底部面板改为卡片，“布局”页可以隐藏命令输入框。
+- 连接管理器和“连接”页支持多选后批量删除所选连接。
+
 ## 0.5.0
 
 ### English

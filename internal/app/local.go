@@ -152,21 +152,15 @@ func (s *Session) target() string {
 
 // sessionMark is the mark before a session's name: its status dot, or
 // for a local terminal a computer in the dot's color, as it is no
-// server, as wide as the dot so that the names line up. On the selected
-// row of the list (active) the computer takes the row's text color, as
-// its thin lines would not show in the dot's on the accent; the line
-// under the name says the state.
-func sessionMark(c *ui.Context, s *Session, active bool) {
+// server, as wide as the dot so that the names line up. The line under
+// the name says the state.
+func sessionMark(c *ui.Context, s *Session) {
 	if !s.isLocal() {
 		widgets.StatusDot(c, s.statusColor(theme))
 		return
 	}
-	color := s.statusColor(theme)
-	if active {
-		color = theme.AccentText
-	}
 	ui.Box(c).Size(8, 8).Center().Shrink(0).Children(func() {
-		ui.Icon(c, icons.Get("laptop")).FontSize(13).TextColor(color)
+		ui.Icon(c, icons.Get("laptop")).FontSize(13).TextColor(s.statusColor(theme))
 	})
 }
 

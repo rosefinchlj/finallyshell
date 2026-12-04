@@ -409,6 +409,8 @@
   "backgroundTile": "平铺",
   "backgroundOpacity": "不透明度",
   "backgroundOpacityHint": "图片透过配色背景色显示的程度；背景色让文字保持清晰。",
+  "termTransparency": "终端透明度",
+  "termTransparencyHint": "没有背景图时，终端透出窗口材质的比例；0 为配色的实色背景。",
   "backgroundCopyNote": "Finallyshell 会把图片复制到自己的配置目录，移动或删除原图都没有影响。“移除”会删除这份副本。",
   "errImageRead": "无法读取图片：{error}",
   "errImageFormat": "无法显示这个文件：请选择 PNG、JPEG、GIF、WebP 或 BMP 图片。",
@@ -422,6 +424,12 @@
   "appearanceLight": "浅色",
   "appearanceDark": "深色",
   "appearanceNote": "“跟随系统”随电脑的浅色或深色外观切换。终端保持自己的配色（终端 › 配色）。",
+  "optionsWindowMaterial": "窗口材质",
+  "windowMaterialMica": "Mica（云母）",
+  "windowMaterialAcrylic": "亚克力",
+  "windowMaterialSolid": "纯色",
+  "windowTransparency": "透明度",
+  "windowMaterialNote": "Windows 11 下亚克力模糊窗口后面的内容；Mica 用壁纸给窗口染色；纯色画窗口自己的背景。",
   "options": "选项",
   "optionsGeneral": "常规",
   "optionsLayout": "布局",
@@ -950,6 +958,8 @@
   "showPanelWindow": "显示窗口",
   "hidePanel": "隐藏面板",
   "showPanel": "显示面板",
+  "hideLeftColumn": "隐藏左侧栏",
+  "showLeftPanel": "显示左侧栏",
   "movePanelRight": "将面板移到右侧",
   "movePanelBottom": "将面板移到底部",
   "moveMonitorRight": "移到右侧",
@@ -978,6 +988,8 @@
   "layoutPresetSessionsTop": "会话列表在上",
   "layoutPresetPanelRight": "面板在右",
   "layoutPresetMonitorRight": "监控在右",
+  "layoutShowLeftColumn": "显示左侧栏",
+  "layoutShowCommandBar": "显示命令输入框",
   "layoutRestoreDefaults": "恢复默认",
   "layoutLocalNote": "位置和大小只保存在这台电脑上，不参与同步。",
   "layoutOriginalPlace": "原位置",
@@ -987,6 +999,7 @@
   "layoutDropSwap": "松手：放到{slot} · 与{block}交换",
   "layoutDropPush": "松手：放到{slot} · {block}去{to}",
   "scToggleBottomPanel": "显示或隐藏底部面板",
+  "scToggleLeftPanel": "显示或隐藏左侧栏",
   "panelTabLabel": "{session} | {tab}",
   "tabCommands": "命令",
   "quickAll": "全部",
@@ -1112,5 +1125,16 @@
   "errAgentRefused": "服务器拒绝了 agent 里的所有私钥",
   "errAgentSign": "SSH Agent 没有签名（被拒绝或出错）：{error}",
   "connectSelected": "连接所选",
-  "connectSelectedBody": "为每个选中的连接打开会话？"
+  "connectSelectedBody": "为每个选中的连接打开会话？",
+  "deleteSelected": "删除所选",
+  "deleteSelectedTitle": "删除 {count} 个连接？",
+  "@deleteSelectedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteSelectedBody": "它们会移到已删除的连接里，可以在那里恢复。",
+  "deleteSelectedJump": "其中一些是其他连接的跳板机。"
 }

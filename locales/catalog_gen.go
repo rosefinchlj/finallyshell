@@ -4174,6 +4174,26 @@ func (msgs Messages) BackgroundOpacityHint() string {
 	return Catalog.Format(msgs.locale, "backgroundOpacityHint", nil)
 }
 
+// TermTransparency says "Terminal transparency"
+// in the language the app shows.
+func TermTransparency() string { return In(i18n.Locale()).TermTransparency() }
+
+// TermTransparency says "Terminal transparency"
+// in the language of msgs.
+func (msgs Messages) TermTransparency() string {
+	return Catalog.Format(msgs.locale, "termTransparency", nil)
+}
+
+// TermTransparencyHint says "Without a background image, how much of the window's material shows through the terminal; 0 is the color scheme's sol…"
+// in the language the app shows.
+func TermTransparencyHint() string { return In(i18n.Locale()).TermTransparencyHint() }
+
+// TermTransparencyHint says "Without a background image, how much of the window's material shows through the terminal; 0 is the color scheme's sol…"
+// in the language of msgs.
+func (msgs Messages) TermTransparencyHint() string {
+	return Catalog.Format(msgs.locale, "termTransparencyHint", nil)
+}
+
 // BackgroundCopyNote says "Finallyshell keeps a copy of the image in its settings folder, so moving or deleting the original changes nothing. Re…"
 // in the language the app shows.
 func BackgroundCopyNote() string { return In(i18n.Locale()).BackgroundCopyNote() }
@@ -4304,6 +4324,66 @@ func AppearanceNote() string { return In(i18n.Locale()).AppearanceNote() }
 // in the language of msgs.
 func (msgs Messages) AppearanceNote() string {
 	return Catalog.Format(msgs.locale, "appearanceNote", nil)
+}
+
+// OptionsWindowMaterial says "Window material"
+// in the language the app shows.
+func OptionsWindowMaterial() string { return In(i18n.Locale()).OptionsWindowMaterial() }
+
+// OptionsWindowMaterial says "Window material"
+// in the language of msgs.
+func (msgs Messages) OptionsWindowMaterial() string {
+	return Catalog.Format(msgs.locale, "optionsWindowMaterial", nil)
+}
+
+// WindowMaterialMica says "Mica"
+// in the language the app shows.
+func WindowMaterialMica() string { return In(i18n.Locale()).WindowMaterialMica() }
+
+// WindowMaterialMica says "Mica"
+// in the language of msgs.
+func (msgs Messages) WindowMaterialMica() string {
+	return Catalog.Format(msgs.locale, "windowMaterialMica", nil)
+}
+
+// WindowMaterialAcrylic says "Acrylic"
+// in the language the app shows.
+func WindowMaterialAcrylic() string { return In(i18n.Locale()).WindowMaterialAcrylic() }
+
+// WindowMaterialAcrylic says "Acrylic"
+// in the language of msgs.
+func (msgs Messages) WindowMaterialAcrylic() string {
+	return Catalog.Format(msgs.locale, "windowMaterialAcrylic", nil)
+}
+
+// WindowMaterialSolid says "Solid"
+// in the language the app shows.
+func WindowMaterialSolid() string { return In(i18n.Locale()).WindowMaterialSolid() }
+
+// WindowMaterialSolid says "Solid"
+// in the language of msgs.
+func (msgs Messages) WindowMaterialSolid() string {
+	return Catalog.Format(msgs.locale, "windowMaterialSolid", nil)
+}
+
+// WindowTransparency says "Transparency"
+// in the language the app shows.
+func WindowTransparency() string { return In(i18n.Locale()).WindowTransparency() }
+
+// WindowTransparency says "Transparency"
+// in the language of msgs.
+func (msgs Messages) WindowTransparency() string {
+	return Catalog.Format(msgs.locale, "windowTransparency", nil)
+}
+
+// WindowMaterialNote says "Windows 11 blurs what is behind the window with Acrylic; Mica tints it with the wallpaper. Solid paints the window's …"
+// in the language the app shows.
+func WindowMaterialNote() string { return In(i18n.Locale()).WindowMaterialNote() }
+
+// WindowMaterialNote says "Windows 11 blurs what is behind the window with Acrylic; Mica tints it with the wallpaper. Solid paints the window's …"
+// in the language of msgs.
+func (msgs Messages) WindowMaterialNote() string {
+	return Catalog.Format(msgs.locale, "windowMaterialNote", nil)
 }
 
 // Options says "Options"
@@ -9640,6 +9720,26 @@ func (msgs Messages) ShowPanel() string {
 	return Catalog.Format(msgs.locale, "showPanel", nil)
 }
 
+// HideLeftColumn says "Hide left column"
+// in the language the app shows.
+func HideLeftColumn() string { return In(i18n.Locale()).HideLeftColumn() }
+
+// HideLeftColumn says "Hide left column"
+// in the language of msgs.
+func (msgs Messages) HideLeftColumn() string {
+	return Catalog.Format(msgs.locale, "hideLeftColumn", nil)
+}
+
+// ShowLeftPanel says "Show left column"
+// in the language the app shows.
+func ShowLeftPanel() string { return In(i18n.Locale()).ShowLeftPanel() }
+
+// ShowLeftPanel says "Show left column"
+// in the language of msgs.
+func (msgs Messages) ShowLeftPanel() string {
+	return Catalog.Format(msgs.locale, "showLeftPanel", nil)
+}
+
 // MovePanelRight says "Move panel to right side"
 // in the language the app shows.
 func MovePanelRight() string { return In(i18n.Locale()).MovePanelRight() }
@@ -9920,6 +10020,26 @@ func (msgs Messages) LayoutPresetMonitorRight() string {
 	return Catalog.Format(msgs.locale, "layoutPresetMonitorRight", nil)
 }
 
+// LayoutShowLeftColumn says "Show left column"
+// in the language the app shows.
+func LayoutShowLeftColumn() string { return In(i18n.Locale()).LayoutShowLeftColumn() }
+
+// LayoutShowLeftColumn says "Show left column"
+// in the language of msgs.
+func (msgs Messages) LayoutShowLeftColumn() string {
+	return Catalog.Format(msgs.locale, "layoutShowLeftColumn", nil)
+}
+
+// LayoutShowCommandBar says "Show command bar"
+// in the language the app shows.
+func LayoutShowCommandBar() string { return In(i18n.Locale()).LayoutShowCommandBar() }
+
+// LayoutShowCommandBar says "Show command bar"
+// in the language of msgs.
+func (msgs Messages) LayoutShowCommandBar() string {
+	return Catalog.Format(msgs.locale, "layoutShowCommandBar", nil)
+}
+
 // LayoutRestoreDefaults says "Restore defaults"
 // in the language the app shows.
 func LayoutRestoreDefaults() string { return In(i18n.Locale()).LayoutRestoreDefaults() }
@@ -10012,6 +10132,16 @@ func ScToggleBottomPanel() string { return In(i18n.Locale()).ScToggleBottomPanel
 // in the language of msgs.
 func (msgs Messages) ScToggleBottomPanel() string {
 	return Catalog.Format(msgs.locale, "scToggleBottomPanel", nil)
+}
+
+// ScToggleLeftPanel says "Show or hide the left column"
+// in the language the app shows.
+func ScToggleLeftPanel() string { return In(i18n.Locale()).ScToggleLeftPanel() }
+
+// ScToggleLeftPanel says "Show or hide the left column"
+// in the language of msgs.
+func (msgs Messages) ScToggleLeftPanel() string {
+	return Catalog.Format(msgs.locale, "scToggleLeftPanel", nil)
 }
 
 // PanelTabLabel says "{session} | {tab}"
@@ -11282,4 +11412,44 @@ func ConnectSelectedBody() string { return In(i18n.Locale()).ConnectSelectedBody
 // in the language of msgs.
 func (msgs Messages) ConnectSelectedBody() string {
 	return Catalog.Format(msgs.locale, "connectSelectedBody", nil)
+}
+
+// DeleteSelected says "Delete Selected"
+// in the language the app shows.
+func DeleteSelected() string { return In(i18n.Locale()).DeleteSelected() }
+
+// DeleteSelected says "Delete Selected"
+// in the language of msgs.
+func (msgs Messages) DeleteSelected() string {
+	return Catalog.Format(msgs.locale, "deleteSelected", nil)
+}
+
+// DeleteSelectedTitle says "Delete {count, plural, one {# connection} other {# connections}}?"
+// in the language the app shows.
+func DeleteSelectedTitle(count int) string { return In(i18n.Locale()).DeleteSelectedTitle(count) }
+
+// DeleteSelectedTitle says "Delete {count, plural, one {# connection} other {# connections}}?"
+// in the language of msgs.
+func (msgs Messages) DeleteSelectedTitle(count int) string {
+	return Catalog.Format(msgs.locale, "deleteSelectedTitle", map[string]any{"count": count})
+}
+
+// DeleteSelectedBody says "They move to the deleted connections, where you can restore them."
+// in the language the app shows.
+func DeleteSelectedBody() string { return In(i18n.Locale()).DeleteSelectedBody() }
+
+// DeleteSelectedBody says "They move to the deleted connections, where you can restore them."
+// in the language of msgs.
+func (msgs Messages) DeleteSelectedBody() string {
+	return Catalog.Format(msgs.locale, "deleteSelectedBody", nil)
+}
+
+// DeleteSelectedJump says "Some are jump hosts of other connections."
+// in the language the app shows.
+func DeleteSelectedJump() string { return In(i18n.Locale()).DeleteSelectedJump() }
+
+// DeleteSelectedJump says "Some are jump hosts of other connections."
+// in the language of msgs.
+func (msgs Messages) DeleteSelectedJump() string {
+	return Catalog.Format(msgs.locale, "deleteSelectedJump", nil)
 }

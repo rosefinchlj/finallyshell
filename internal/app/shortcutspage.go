@@ -54,23 +54,27 @@ func (a *App) shortcutsPageView(c *ui.Context) {
 	}
 	p.list.Selected = &p.row
 	p.list.Label = func(i int) string { return shortcutActions[i].title() }
-	table := ui.Table(c, &p.list, cols, len(shortcutActions), func(row, col int) {
-		act := &shortcutActions[row]
-		switch col {
-		case 0:
-			ui.Text(c, act.title()).SingleLine()
-		case 1:
-			t := ui.Text(c, a.shortcutLabel(act.id)).SingleLine()
-			if *act.field(&a.settings.Shortcuts) != "" {
-				t.Bold() // the user's
+	var table ui.Element
+	// The table chooses rows as Windows 11's lists do.
+	ui.Themed(c, widgets.ChosenListTheme(theme)).Background(ui.Transparent).Height(328).Children(func() {
+		table = ui.Table(c, &p.list, cols, len(shortcutActions), func(row, col int) {
+			act := &shortcutActions[row]
+			switch col {
+			case 0:
+				ui.Text(c, act.title()).SingleLine()
+			case 1:
+				t := ui.Text(c, a.shortcutLabel(act.id)).SingleLine()
+				if *act.field(&a.settings.Shortcuts) != "" {
+					t.Bold() // the user's
+				}
+			case 2:
+				t := ui.Text(c, act.defaultKey(goos).label(goos, act.digits)).SingleLine()
+				if row != p.row {
+					t.TextColor(theme.TextMuted)
+				}
 			}
-		case 2:
-			t := ui.Text(c, act.defaultKey(goos).label(goos, act.digits)).SingleLine()
-			if row != p.row {
-				t.TextColor(theme.TextMuted)
-			}
-		}
-	}).Height(328)
+		}).Fill()
+	})
 	chosen := p.row >= 0 && p.row < len(shortcutActions)
 	if table.Submitted() && chosen {
 		a.startCapture(shortcutActions[p.row].id)

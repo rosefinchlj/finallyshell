@@ -168,6 +168,8 @@ default.
 |---|---|---|
 | `language` | UI language: `en` or `zh-Hans`. | Follow the system. |
 | `appearance` | `light` or `dark` forces the app's appearance; `system` follows the system's. | Follow the system (also for unknown values). |
+| `windowMaterial` | Windows 11's material behind the window: `mica` (or `""`), `acrylic` to blur what is behind it, or `solid` for the window's own background. Other systems ignore it. | `mica`. |
+| `windowTransparency` | How much of the material shows through the window, in percent: 100 (or 0, the default) shows it wholly; 10 leaves the window nearly solid. | 100. |
 | `noAutoSelectTab` | `true` opens new sessions in the background. | New sessions are selected. |
 | `minimizeToTray` | `true` hides the main window to the tray when it is closed. | Closing quits. |
 | `noConfirmClose` | `true` closes and quits without asking while sessions are open. | Ask first. |
@@ -195,6 +197,7 @@ default.
 | `termBackground` | File name of the background image copy. | No image. |
 | `termBackgroundFit` | `contain` or `tile`. | Cover. |
 | `termBackgroundOpacity` | Image opacity in percent, 5 to 100. | 30 |
+| `termTransparency` | Without a background image, how much of the window's material shows through the terminal, in percent: 0 is the color scheme's solid background. | 0 |
 | `keepManagerOpen` | `true` keeps the connection manager open after connecting. | It closes. |
 | `fileIconTheme` | `minimal`, `bundled:seti`, or `<publisher>.<name>/<theme ID>`. | Material Icon Theme |
 | `sftpQuickDelete` | Show Fast Delete (rm) in the file panel's context menus. Stays on this device. | off |
@@ -216,6 +219,7 @@ default.
 | `procListPercent`, `procFieldsPercent` | In the Processes tab, the process list's share above the details, and the details' fields' share beside the environment variables, in percent. | The app's defaults. |
 | `netListPercent` | In the Network tab, the table's share above the connections and trace tabs, in percent. | The app's defaults. |
 | `bottomPanelHidden` | `true` collapses the bottom panel under the terminal to its row of tabs, or, on the right, hides its column. | Open. |
+| `leftPanelHidden` | `true` hides the column on the terminal's left, the server monitor and the session list or connections; the terminal takes its width, and a strip at the left edge shows the column again. | Shown. |
 | `monitorSlot`, `sessionListSlot`, `bottomPanelSlot` | Where the server monitor, the session list and the bottom panel are (the Layout page of the options): `leftTop`, `leftBottom`, `rightTop`, `rightBottom` or `underTerminal`. The monitor and the session list take any but `underTerminal`; the panel takes `underTerminal`, `rightTop` or `rightBottom`. Two blocks in one place, a block in a place it may not take, or one of the three missing, reads as the default. | The monitor `leftTop`, the session list `leftBottom`, the panel `underTerminal`; a file without the three reads `bottomPanelSide` and `monitorSide` instead. |
 | `bottomPanelSide` | Replaced by `bottomPanelSlot`, read only from a file without the slots: `right` puts the bottom panel at the bottom of the right column. Still written beside the slots (`right` while the panel is in the right column), for older versions of the app. | `""`, under the terminal. |
 | `rightPanelWidth` | Width of the column on the terminal's right, in DIPs, as last dragged, whichever blocks are in it: at least 410 while the panel is there, 180 otherwise. | The app's default (460). |
@@ -263,7 +267,7 @@ Each settings key is either synced or kept on each computer; the lists are
 `syncedSettings` and `localSettings` in `internal/config/sync.go`. Kept
 local: `sidebarWidth`, `monitorPercent`, `terminalPercent`, `treeWidth`,
 `procListPercent`, `procFieldsPercent`, `netListPercent`,
-`monitorHidden`, `bottomPanelHidden`, `bottomPanelSide`, `rightPanelWidth`,
+`monitorHidden`, `bottomPanelHidden`, `leftPanelHidden`, `bottomPanelSide`, `rightPanelWidth`, `windowMaterial`, `windowTransparency`,
 `monitorSide`, `rightMonitorPercent`, `monitorSlot`, `sessionListSlot`,
 `bottomPanelSlot`, `commandEditorShown`,
 `commandEditorWidth`, `commandEditorPercent`, `commandEditorNoEnter`,

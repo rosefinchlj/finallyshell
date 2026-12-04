@@ -90,7 +90,7 @@ var (
 		"shortcuts", "optionAsAlt",
 		"termBackspace", "termDelete", "termEncoding",
 		"termFontFamily", "termFontSize", "termLineHeight", "termFontWeight", "termNoLigatures", "termTheme",
-		"termBackgroundFit", "termBackgroundOpacity",
+		"termBackgroundFit", "termBackgroundOpacity", "termTransparency",
 		"keepManagerOpen",
 		"fileIconTheme", // only the themes every copy has: see portable
 		"filePathBreadcrumbs", "noFollowTerminalDir", "noAgentIcons",
@@ -100,7 +100,7 @@ var (
 		"sidebarWidth", "monitorPercent", "terminalPercent", "treeWidth",
 		"procListPercent", "procFieldsPercent", "netListPercent",
 		"monitorHidden", // what this device's monitor shows, as the pane sizes
-		"bottomPanelHidden", "bottomPanelSide", "rightPanelWidth",
+		"bottomPanelHidden", "leftPanelHidden", "bottomPanelSide", "rightPanelWidth", "windowMaterial", "windowTransparency",
 		"monitorSide", "rightMonitorPercent",
 		"monitorSlot", "sessionListSlot", "bottomPanelSlot",
 		// The command editor's layout and options, with its text in a

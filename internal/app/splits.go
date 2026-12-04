@@ -69,6 +69,7 @@ func (a *App) restoreLayout() {
 		a.terminalPct = s.TerminalPercent
 	}
 	a.bottomHidden = s.BottomPanelHidden
+	a.leftHidden = s.LeftPanelHidden
 	a.layout = arrangementOf(s)
 	// The right column may be narrower than the panel needs while the
 	// panel is not in it; it widens to that as the panel comes in.
@@ -175,6 +176,7 @@ func (a *App) saveLayout() {
 	a.settings.MonitorPercent = a.monitorPct
 	a.settings.TerminalPercent = a.terminalPct
 	a.settings.BottomPanelHidden = a.bottomHidden
+	a.settings.LeftPanelHidden = a.leftHidden
 	a.layout.store(&a.settings)
 	a.settings.RightPanelWidth = a.rightWidth
 	a.settings.RightMonitorPercent = a.rightMonitorPct

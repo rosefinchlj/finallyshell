@@ -702,3 +702,34 @@ func TestLayoutPresetsOneRow(t *testing.T) {
 		})
 	}
 }
+
+// The Layout page's "Show command bar" hides the command bar under the
+// terminal, and shows it again.
+func TestLayoutCommandBarToggle(t *testing.T) {
+	a, _, main, opt := layoutPageApp(t, "en")
+	if !main.HasText(locales.CmdBarHistory()) {
+		t.Fatalf("no command bar; texts %q", main.Texts())
+	}
+	if err := opt.Click(locales.LayoutShowCommandBar()); err != nil {
+		t.Fatal(err)
+	}
+	opt.Frame()
+	if !a.settings.NoCommandBar || !config.LoadSettings().NoCommandBar {
+		t.Fatalf("hidden %v, saved %v", a.settings.NoCommandBar, config.LoadSettings().NoCommandBar)
+	}
+	main.Frame()
+	if main.HasText(locales.CmdBarHistory()) {
+		t.Error("the command bar still shows")
+	}
+	if err := opt.Click(locales.LayoutShowCommandBar()); err != nil {
+		t.Fatal(err)
+	}
+	opt.Frame()
+	if a.settings.NoCommandBar || config.LoadSettings().NoCommandBar {
+		t.Errorf("shown %v, saved %v", a.settings.NoCommandBar, config.LoadSettings().NoCommandBar)
+	}
+	main.Frame()
+	if !main.HasText(locales.CmdBarHistory()) {
+		t.Error("the command bar does not show again")
+	}
+}

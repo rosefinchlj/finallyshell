@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -479,7 +480,7 @@ func TestBackgroundImage(t *testing.T) {
 	saveShot(t, main, "terminal-background-en.png")
 	plain := a.termColors().Background
 	x := int(a.sideWidth) + 500
-	y := int(820*a.terminalPct/100) - 40
+	y := int(820*a.terminalPct/100) - 120
 	if px := main.Image().RGBAAt(x, y); px.R == plain.R && px.G == plain.G && px.B == plain.B {
 		t.Errorf("at %d,%d the plain background %v shows", x, y, px)
 	}
@@ -574,5 +575,76 @@ func TestBackgroundImageErrors(t *testing.T) {
 	}
 	if cs := copies(t); len(cs) != 1 {
 		t.Errorf("copies %v", cs)
+	}
+}
+
+// The General page's Window material row sets the material the window
+// asks for, and saves the choice.
+func TestWindowMaterialOption(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows 11's materials")
+	}
+	a, p := testApp(t)
+	a.openOptions()
+	opts := p.show(t, WindowOptions)
+	opts.Frame()
+	if err := opts.Click(locales.WindowMaterialAcrylic()); err != nil {
+		t.Fatal(err)
+	}
+	opts.Frame()
+	if a.settings.WindowMaterial != config.WindowMaterialAcrylic || config.LoadSettings().WindowMaterial != config.WindowMaterialAcrylic {
+		t.Fatalf("material %q, saved %q", a.settings.WindowMaterial, config.LoadSettings().WindowMaterial)
+	}
+	if len(p.materials) == 0 || p.materials[len(p.materials)-1] != config.WindowMaterialAcrylic {
+		t.Errorf("materials %v", p.materials)
+	}
+	if err := opts.Click(locales.WindowMaterialMica()); err != nil {
+		t.Fatal(err)
+	}
+	opts.Frame()
+	if a.settings.WindowMaterial != config.WindowMaterialMica || config.LoadSettings().WindowMaterial != config.WindowMaterialMica {
+		t.Errorf("material %q, saved %q", a.settings.WindowMaterial, config.LoadSettings().WindowMaterial)
+	}
+}
+
+// The transparency setting is a percent from 10 to 100; the default, 0,
+// shows the material wholly.
+func TestWindowTransparency(t *testing.T) {
+	a, _ := testApp(t)
+	for _, tc := range []struct{ in, want int }{
+		{0, 100}, {10, 10}, {40, 40}, {100, 100}, {5, 10}, {150, 100},
+	} {
+		a.settings.WindowTransparency = tc.in
+		if got := a.windowTransparency(); got != tc.want {
+			t.Errorf("%d%% reads as %d%%, want %d%%", tc.in, got, tc.want)
+		}
+	}
+}
+
+// Without a window material, the terminal's transparency is ignored: the
+// light window behind would leave the color scheme's light text
+// unreadable.
+func TestTerminalTransparency(t *testing.T) {
+	a, p := testApp(t)
+	s := demoSession(a, "web-1", "45.56.78.90")
+	lookTerminal(t, a, s)
+	a.active = 0
+	main := ui.NewTester(a.View, 1280, 820)
+	p.tt = main
+	main.Frame()
+	x, y := int(a.sideWidth)+500, 300
+	plain := a.termColors().Background
+	if got := pixel(main, x, y, 1); !sameColor(got, plain) {
+		t.Fatalf("the terminal background %v, want %v", got, plain)
+	}
+	a.settings.TermTransparency = 100
+	main.Frame()
+	if got := pixel(main, x, y, 1); !sameColor(got, plain) {
+		t.Errorf("without a material the terminal shows %v, want %v", got, plain)
+	}
+	a.settings.TermTransparency = 0
+	main.Frame()
+	if got := pixel(main, x, y, 1); !sameColor(got, plain) {
+		t.Errorf("opaque terminal shows %v, want %v", got, plain)
 	}
 }

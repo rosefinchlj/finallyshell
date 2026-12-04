@@ -12,11 +12,16 @@ import (
 
 // fakeAppearance keeps what the app made the windows' appearance.
 type fakeAppearance struct {
-	appearances []config.Appearance // SetAppearance's calls
+	appearances []config.Appearance     // SetAppearance's calls
+	materials   []config.WindowMaterial // SetWindowMaterial's calls
 }
 
 func (p *fakeAppearance) SetAppearance(a config.Appearance) {
 	p.appearances = append(p.appearances, a)
+}
+
+func (p *fakeAppearance) SetWindowMaterial(m config.WindowMaterial) {
+	p.materials = append(p.materials, m)
 }
 
 // pixel is the color of tt's frame at x, y, in DIPs at scale.

@@ -268,10 +268,12 @@ func (a *App) connTreeRow(c *ui.Context, m *managerState, it managerItem, r ui.O
 		into = f.ID
 	}
 	color, muted := theme.Text, theme.TextMuted
-	if m.isChosen(it) {
-		color, muted = theme.AccentText, theme.AccentText.Alpha(0.75)
-	}
 	row := ui.Row(c).Grow(1).MinWidth(0).AlignSelf(ui.Stretch).Gap(5).AlignItems(ui.Center).Padding(4, 8, 4, 4).Radius(4)
+	if m.isChosen(it) {
+		// As Windows 11's lists choose a row: the accent faint over the
+		// panel, with the row's own text colors over it.
+		row.Background(chosenRow()).TextColor(theme.Text)
+	}
 	if it == m.over {
 		row.Background(theme.Accent.Alpha(0.14))
 	}

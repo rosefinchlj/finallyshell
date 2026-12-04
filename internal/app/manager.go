@@ -632,74 +632,72 @@ func (a *App) managerTable(c *ui.Context, later *[]func()) {
 	// A drop on a folder's row goes into the folder, on a host's into its
 	// folder, and past the rows to the top of what the tree shows.
 	dropZone := a.treeDropZone(m, later, &over)
-	table := ui.OutlineTable(c, &m.tree, managerColumns(), t.roots(), t.children, func(it managerItem, col int) {
-		chosen := m.isChosen(it)
-		// The cell's padding included, for drops to land on the row.
-		padY, padX := theme.Space(1.5), theme.Space(2.5)
-		cell := ui.Row(c).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).AlignSelf(ui.Stretch).
-			Margin(-padY, -padX, -padY, 0).Padding(padY, padX, padY, 0)
-		if col > 0 {
-			cell.Margin(-padY, -padX).Padding(padY, padX)
-		}
-		if it == m.over && it != (managerItem{}) {
-			cell.Background(theme.Accent.Alpha(0.14))
-		}
-		if !it.isHost() {
-			f := a.hosts.Folder(it.folder)
-			if f == nil {
+	var table ui.Element
+	// The table chooses rows as Windows 11's lists do.
+	ui.Themed(c, widgets.ChosenListTheme(theme)).Background(ui.Transparent).Grow(1).Children(func() {
+		table = ui.OutlineTable(c, &m.tree, managerColumns(), t.roots(), t.children, func(it managerItem, col int) {
+			// The cell's padding included, for drops to land on the row.
+			padY, padX := theme.Space(1.5), theme.Space(2.5)
+			cell := ui.Row(c).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).AlignSelf(ui.Stretch).
+				Margin(-padY, -padX, -padY, 0).Padding(padY, padX, padY, 0)
+			if col > 0 {
+				cell.Margin(-padY, -padX).Padding(padY, padX)
+			}
+			if it == m.over && it != (managerItem{}) {
+				cell.Background(theme.Accent.Alpha(0.14))
+			}
+			if !it.isHost() {
+				f := a.hosts.Folder(it.folder)
+				if f == nil {
+					return
+				}
+				dropZone(cell, it, f.ID)
+				cell.Children(func() {
+					if col == 0 {
+						ui.Icon(c, icons.Get("folder")).FontSize(15).TextColor(folderColor)
+						ui.Text(c, f.Name).SingleLine().MinWidth(0)
+					}
+				})
 				return
 			}
-			dropZone(cell, it, f.ID)
+			h := a.hosts.Host(it.host)
+			if h == nil {
+				return
+			}
+			dropZone(cell, it, a.folderOf(h))
+			color := theme.Text
+			if h.Deleted() {
+				color = theme.TextMuted
+			}
 			cell.Children(func() {
-				if col == 0 {
-					ui.Icon(c, icons.Get("folder")).FontSize(15).TextColor(folderColor)
-					ui.Text(c, f.Name).SingleLine().MinWidth(0)
+				text := func(s string) {
+					ui.Text(c, s).SingleLine().TextColor(color).MinWidth(0)
+				}
+				switch col {
+				case 0:
+					icon := "server"
+					if h.Deleted() {
+						icon = "trash-2"
+					}
+					ui.Icon(c, icons.Get(icon)).FontSize(14).TextColor(color.Alpha(0.75))
+					text(h.Title())
+				case 1:
+					text(h.Addr)
+				case 2:
+					ui.Spacer(c)
+					text(strconv.Itoa(h.PortOr22()))
+				case 3:
+					text(h.User)
+				case 4:
+					notes, _, _ := strings.Cut(h.Notes, "\n")
+					text(notes)
 				}
 			})
-			return
-		}
-		h := a.hosts.Host(it.host)
-		if h == nil {
-			return
-		}
-		dropZone(cell, it, a.folderOf(h))
-		color := theme.Text
-		if h.Deleted() {
-			color = theme.TextMuted
-			if chosen {
-				color = theme.AccentText.Alpha(0.75)
+			if h.Deleted() {
+				cell.Tooltip(locales.DeletedAt(h.DeletedAt.Local().Format("2006-01-02 15:04")))
 			}
-		} else if chosen {
-			color = theme.AccentText
-		}
-		cell.Children(func() {
-			text := func(s string) {
-				ui.Text(c, s).SingleLine().TextColor(color).MinWidth(0)
-			}
-			switch col {
-			case 0:
-				icon := "server"
-				if h.Deleted() {
-					icon = "trash-2"
-				}
-				ui.Icon(c, icons.Get(icon)).FontSize(14).TextColor(color.Alpha(0.75))
-				text(h.Title())
-			case 1:
-				text(h.Addr)
-			case 2:
-				ui.Spacer(c)
-				text(strconv.Itoa(h.PortOr22()))
-			case 3:
-				text(h.User)
-			case 4:
-				notes, _, _ := strings.Cut(h.Notes, "\n")
-				text(notes)
-			}
-		})
-		if h.Deleted() {
-			cell.Tooltip(locales.DeletedAt(h.DeletedAt.Local().Format("2006-01-02 15:04")))
-		}
-	}).Grow(1).Border(1, theme.Border).Radius(4)
+		}).Fill().Border(1, theme.Border).Radius(4)
+	})
 	dropZone(table, managerItem{}, m.filter)
 	m.over = over
 	table.Children(func() {
@@ -743,6 +741,9 @@ func (a *App) managerItemMenu(c *ui.Context, m *managerState, menu *ui.Menu, it 
 	if len(m.selectedItems()) > 1 && m.selected.Has(it) {
 		if menu.Item(locales.ConnectSelected()).Disabled(len(a.selectedHosts(m)) == 0).Chosen() {
 			do(func() { a.connectSelected(m) })
+		}
+		if menu.Item(locales.DeleteSelected()).Danger().Disabled(len(a.selectedHosts(m)) == 0).Chosen() {
+			do(func() { a.deleteSelectedHosts(m) })
 		}
 		menu.Separator()
 	}
@@ -967,6 +968,35 @@ func (a *App) renameItem(m *managerState, it managerItem) {
 			f.Name = name
 			a.saveFromTree(m)
 		}}
+	}
+}
+
+// deleteSelectedHosts moves the hosts chosen in m to the deleted ones,
+// asking once in the window of m's tree, as deleteItem does for one.
+func (a *App) deleteSelectedHosts(m *managerState) {
+	hosts := a.selectedHosts(m)
+	if len(hosts) == 0 {
+		return
+	}
+	jump := slices.ContainsFunc(hosts, func(h *config.Host) bool { return len(a.jumpUsers(h)) > 0 })
+	m.question = &managerQuestion{
+		title: func() string { return locales.DeleteSelectedTitle(len(hosts)) },
+		body: func() string {
+			body := locales.DeleteSelectedBody()
+			if jump {
+				body += " " + locales.DeleteSelectedJump()
+			}
+			return body
+		},
+		ok: locales.Delete,
+		yes: func() {
+			now := time.Now()
+			for _, h := range hosts {
+				a.hosts.SoftDelete(h.ID, now)
+			}
+			m.selected.Clear()
+			a.saveFromTree(m)
+		},
 	}
 }
 

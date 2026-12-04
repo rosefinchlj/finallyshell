@@ -47,13 +47,15 @@ func (a *App) colorsPage(c *ui.Context) {
 	st.themeList.Selected = &row
 	st.themeList.Key = func(i int) any { return names[i] }
 	st.themeList.Label = func(i int) string { return names[i] }
-	ui.Column(c).Height(184).Border(1, theme.Border).Radius(6).Clip().Children(func() {
-		ui.List(c, &st.themeList, len(names), func(i int) {
-			a.themeRow(c, names[i], i == row)
-		}).Grow(1).Padding(4).Label(locales.OptionsColorScheme()).Children(func() {
-			if len(names) == 0 {
-				widgets.Muted(c, locales.NoMatchingThemes()).Padding(12, 10)
-			}
+	ui.Column(c).Height(184).Border(1, theme.Border).Radius(8).Clip().Children(func() {
+		ui.Themed(c, widgets.ChosenListTheme(theme)).Background(ui.Transparent).Grow(1).Children(func() {
+			ui.List(c, &st.themeList, len(names), func(i int) {
+				a.themeRow(c, names[i])
+			}).Grow(1).Padding(4).Label(locales.OptionsColorScheme()).Children(func() {
+				if len(names) == 0 {
+					widgets.Muted(c, locales.NoMatchingThemes()).Padding(12, 10)
+				}
+			})
 		})
 	})
 	if row >= 0 && row < len(names) && names[row] != current {
@@ -66,11 +68,8 @@ func (a *App) colorsPage(c *ui.Context) {
 
 // themeRow is the row of the theme name in the list: its name, and its
 // background with its first eight colors.
-func (a *App) themeRow(c *ui.Context, name string, chosen bool) {
+func (a *App) themeRow(c *ui.Context, name string) {
 	color := theme.Text
-	if chosen {
-		color = theme.AccentText
-	}
 	ui.Row(c).Gap(10).Padding(4, 8).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, name).SingleLine().TextColor(color).Grow(1).MinWidth(0)
 		if name == config.DefaultTermTheme {

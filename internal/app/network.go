@@ -349,41 +349,45 @@ func (a *App) netList(c *ui.Context, s *Session) {
 		}
 	}
 	connected := s.status == statusConnected
-	t := ui.Table(c, &ns.table, netColumns(), len(view), func(row, col int) {
-		g := view[row]
-		text := ""
-		switch col {
-		case 0:
-			text = netPID(g.PID)
-		case 1:
-			text = orDash(g.Name)
-		case 2:
-			text = "-"
-			if g.Listen {
-				text = g.Local.Addr().String()
+	var t ui.Element
+	// The table chooses rows as Windows 11's lists do.
+	ui.Themed(c, widgets.ChosenListTheme(theme)).Background(ui.Transparent).Grow(1).Children(func() {
+		t = ui.Table(c, &ns.table, netColumns(), len(view), func(row, col int) {
+			g := view[row]
+			text := ""
+			switch col {
+			case 0:
+				text = netPID(g.PID)
+			case 1:
+				text = orDash(g.Name)
+			case 2:
+				text = "-"
+				if g.Listen {
+					text = g.Local.Addr().String()
+				}
+			case 3:
+				text = "-"
+				if g.Listen {
+					text = strconv.Itoa(int(g.Local.Port()))
+				}
+			case 4:
+				text = netProto(g.Proto)
+			case 5:
+				text = netCount(g, g.RemoteIPs)
+			case 6:
+				text = netCount(g, len(g.Conns))
+			case 7:
+				text = netRate(g.HasBytes, g.SendRate)
+			case 8:
+				text = netRate(g.HasBytes, g.RecvRate)
+			case 9:
+				text = netBytes(g.HasBytes, g.Sent)
+			case 10:
+				text = netBytes(g.HasBytes, g.Received)
 			}
-		case 3:
-			text = "-"
-			if g.Listen {
-				text = strconv.Itoa(int(g.Local.Port()))
-			}
-		case 4:
-			text = netProto(g.Proto)
-		case 5:
-			text = netCount(g, g.RemoteIPs)
-		case 6:
-			text = netCount(g, len(g.Conns))
-		case 7:
-			text = netRate(g.HasBytes, g.SendRate)
-		case 8:
-			text = netRate(g.HasBytes, g.RecvRate)
-		case 9:
-			text = netBytes(g.HasBytes, g.Sent)
-		case 10:
-			text = netBytes(g.HasBytes, g.Received)
-		}
-		ui.Text(c, text).SingleLine()
-	}).Grow(1).Label(locales.TabNetwork())
+			ui.Text(c, text).SingleLine()
+		}).Fill().Label(locales.TabNetwork())
+	})
 	if !connected {
 		t.Opacity(0.5) // the last read, from before the connection ended
 	}

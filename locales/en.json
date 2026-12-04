@@ -562,6 +562,8 @@
   "backgroundTile": "Tile",
   "backgroundOpacity": "Opacity",
   "backgroundOpacityHint": "How much of the image shows through the color scheme's background, which keeps text readable.",
+  "termTransparency": "Terminal transparency",
+  "termTransparencyHint": "Without a background image, how much of the window's material shows through the terminal; 0 is the color scheme's solid background.",
   "backgroundCopyNote": "Finallyshell keeps a copy of the image in its settings folder, so moving or deleting the original changes nothing. Remove deletes the copy.",
   "errImageRead": "Could not read the image: {error}",
   "errImageFormat": "Finallyshell cannot show this file: choose a PNG, JPEG, GIF, WebP or BMP image.",
@@ -582,6 +584,12 @@
   "appearanceLight": "Light",
   "appearanceDark": "Dark",
   "appearanceNote": "System follows your computer's light or dark appearance. The terminal keeps its own color scheme (Terminal › Color scheme).",
+  "optionsWindowMaterial": "Window material",
+  "windowMaterialMica": "Mica",
+  "windowMaterialAcrylic": "Acrylic",
+  "windowMaterialSolid": "Solid",
+  "windowTransparency": "Transparency",
+  "windowMaterialNote": "Windows 11 blurs what is behind the window with Acrylic; Mica tints it with the wallpaper. Solid paints the window's own background.",
   "options": "Options",
   "optionsGeneral": "General",
   "optionsLayout": "Layout",
@@ -1572,6 +1580,8 @@
   "showPanelWindow": "Show window",
   "hidePanel": "Hide panel",
   "showPanel": "Show panel",
+  "hideLeftColumn": "Hide left column",
+  "showLeftPanel": "Show left column",
   "movePanelRight": "Move panel to right side",
   "movePanelBottom": "Move panel to bottom",
   "moveMonitorRight": "Move to right side",
@@ -1607,6 +1617,8 @@
   "layoutPresetSessionsTop": "Sessions on top",
   "layoutPresetPanelRight": "Panel right",
   "layoutPresetMonitorRight": "Monitor right",
+  "layoutShowLeftColumn": "Show left column",
+  "layoutShowCommandBar": "Show command bar",
   "layoutRestoreDefaults": "Restore defaults",
   "layoutLocalNote": "Positions and sizes are saved on this computer only, not synced.",
   "layoutOriginalPlace": "Original place",
@@ -1646,6 +1658,7 @@
     }
   },
   "scToggleBottomPanel": "Show or hide the bottom panel",
+  "scToggleLeftPanel": "Show or hide the left column",
   "panelTabLabel": "{session} | {tab}",
   "tabCommands": "Commands",
   "quickAll": "All",
@@ -1883,5 +1896,16 @@
   "errAgentRefused": "The server refused every key in the SSH agent",
   "errAgentSign": "The SSH agent did not sign the login (denied, or it failed): {error}",
   "connectSelected": "Connect Selected",
-  "connectSelectedBody": "Open a session to each selected connection?"
+  "connectSelectedBody": "Open a session to each selected connection?",
+  "deleteSelected": "Delete Selected",
+  "deleteSelectedTitle": "Delete {count, plural, one {# connection} other {# connections}}?",
+  "@deleteSelectedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteSelectedBody": "They move to the deleted connections, where you can restore them.",
+  "deleteSelectedJump": "Some are jump hosts of other connections."
 }

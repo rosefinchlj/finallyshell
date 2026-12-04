@@ -88,7 +88,9 @@ func (a *App) panelTabRowAt(c *ui.Context, tabs []bottomTab, tab *int, collapsed
 	}
 	row := ui.Row(c).PaddingX(6).AlignItems(ui.Center).BorderColor(colors.line)
 	if collapsed && !onTop {
-		row.BorderWidth(1, 0, 0, 0)
+		// The content above ends in its own edge: no line between it and
+		// the collapsed row, which is the panel's only visible part.
+		row.BorderColor(ui.Transparent).BorderWidth(1, 0, 0, 0)
 	} else {
 		row.BorderWidth(0, 0, 1, 0)
 	}

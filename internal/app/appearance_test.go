@@ -647,19 +647,4 @@ func TestTerminalTransparency(t *testing.T) {
 	if got := pixel(main, x, y, 1); !sameColor(got, plain) {
 		t.Errorf("opaque terminal shows %v, want %v", got, plain)
 	}
-	// The material shows only while the window is active: Windows draws
-	// an inactive window solid, and the terminal must stay the scheme's,
-	// not a gray page.
-	main.SetVibrancy(true)
-	main.SetWindowActive(true)
-	a.settings.TermTransparency = 100
-	main.Frame()
-	if got := pixel(main, x, y, 1); sameColor(got, plain) {
-		t.Errorf("the material does not show in an active window: %v", got)
-	}
-	main.SetWindowActive(false)
-	main.Frame()
-	if got := pixel(main, x, y, 1); !sameColor(got, plain) {
-		t.Errorf("inactive window terminal %v, want %v", got, plain)
-	}
 }

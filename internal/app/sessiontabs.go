@@ -11,6 +11,18 @@ import (
 // left column is hidden: a click chooses a session, its x closes it, and
 // the plus opens a new tab.
 func (a *App) sessionTabs(c *ui.Context) {
+	// The start page is the content when no session is open, not a tab:
+	// it could be neither switched to nor closed (closing it puts a new
+	// one in its place). Show the row once a session is open.
+	real := 0
+	for _, s := range a.sessions {
+		if !s.isPanelTab() && !s.isNewTab() {
+			real++
+		}
+	}
+	if real == 0 {
+		return
+	}
 	bg := theme.Background
 	if micaOn(c) {
 		bg = ui.Transparent

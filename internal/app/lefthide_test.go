@@ -84,3 +84,18 @@ func TestLeftPanelHiddenRestored(t *testing.T) {
 		t.Error("shown not read back")
 	}
 }
+
+// With the left column hidden and no session open, the row of tabs is not
+// there: the start page's tab could be neither switched to nor closed
+// (closing it puts a new one in its place).
+func TestLeftPanelHiddenStartPage(t *testing.T) {
+	a, p := testApp(t)
+	a.NewTab()
+	a.setLeftPanelHidden(true)
+	tt := ui.NewTester(a.View, 1280, 820)
+	p.tt = tt
+	tt.Frame()
+	if r, ok := tt.AccessByRole(ui.RoleTab, locales.NewTab()); ok {
+		t.Errorf("a tab for the start page: %+v", r.Bounds)
+	}
+}

@@ -374,7 +374,6 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 	entries := f.rows()
 	f.table.Selected = &f.row
 	f.table.Sort = &f.sort
-	f.table.RowHeight = 30
 	// Sorted again, the list shows the rows that now come first where it
 	// is scrolled, rather than following the row that was at its top.
 	f.table.KeepOffset = true

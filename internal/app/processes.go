@@ -297,7 +297,6 @@ func (a *App) procList(c *ui.Context, s *Session) {
 	ps.table.Selected = &ps.row
 	ps.table.Sort = &ps.sort
 	ps.table.KeepOffset = true
-	ps.table.RowHeight = 30
 	ps.table.Key = func(i int) any { return view[i].PID }
 	ps.table.Label = func(i int) string { return strconv.Itoa(view[i].PID) + " " + view[i].Name }
 	ps.table.CellMenu = func(m *ui.Menu, row, col int) {

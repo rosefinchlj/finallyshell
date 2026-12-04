@@ -340,7 +340,6 @@ func (a *App) netList(c *ui.Context, s *Session) {
 	ns.table.Selected = &ns.row
 	ns.table.Sort = &ns.sort
 	ns.table.KeepOffset = true
-	ns.table.RowHeight = 30
 	ns.table.Key = func(i int) any { return view[i].Key() }
 	ns.table.Label = func(i int) string { return view[i].Title() }
 	ns.table.CellMenu = func(m *ui.Menu, row, col int) {

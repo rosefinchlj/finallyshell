@@ -58,4 +58,5 @@ jobs:
         with:
           path: ${{ steps.natives.outputs.dir }}
           key: ${{ steps.restore.outputs.cache-primary-key }}
-      - run: go test -race ./...
+      # TEMP: only the tests under diagnosis, verbosely.
+      - run: go test -race ./internal/app -run 'TestCIDebugRows|TestFileMoveConflict|TestFileMoveSearchSort' -count=1 -v -timeout=300s

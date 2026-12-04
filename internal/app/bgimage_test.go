@@ -88,7 +88,7 @@ func TestBackgroundReadsOffUIThread(t *testing.T) {
 	held.startedRead(t, path)
 	tt.Frame()
 	plain := a.termColors().Background
-	x, y := int(a.sideWidth)+500, int(820*a.terminalPct/100)-40
+	x, y := int(a.sideWidth)+500, int(820*a.terminalPct/100)-120
 	if px := tt.Image().RGBAAt(x, y); px.R != plain.R || px.G != plain.G || px.B != plain.B || a.look.image != nil {
 		t.Errorf("while reading: %v at %d,%d, image %v", px, x, y, a.look.image)
 	}

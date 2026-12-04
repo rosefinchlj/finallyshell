@@ -93,6 +93,7 @@ var (
 // preferences change: the system's accent, contrast and text size.
 type look struct {
 	dark   bool
+	mica   bool
 	prefs  ui.Preferences
 	theme  *ui.Theme
 	colors *palette
@@ -115,8 +116,9 @@ func chosenRow() ui.Color { return theme.Accent.Mix(colors.sidebar, 0.86) }
 // theme does.
 func useTheme(c *ui.Context) {
 	dark := c.Theme().Dark
+	mica := micaOn(c)
 	prefs := c.Preferences()
-	if !currentLook.valid() || currentLook.dark != dark || currentLook.prefs != prefs {
+	if !currentLook.valid() || currentLook.dark != dark || currentLook.mica != mica || currentLook.prefs != prefs {
 		base, pal, code := lightTheme, &lightColors, codeThemes[0]
 		if dark {
 			base, pal, code = darkTheme, &darkColors, codeThemes[1]
@@ -128,7 +130,26 @@ func useTheme(c *ui.Context) {
 			th = base.WithPreferences(prefs)
 			code = newCodeTheme(th, pal)
 		}
-		currentLook = look{dark: dark, prefs: prefs, theme: th, colors: pal, code: code}
+		if mica {
+			// The material's tint shows through the app's layers, as
+			// Windows 11's layer fills let it: in the light theme the
+			// cards at half white, and the bands and tables translucent,
+			// so that the page takes the window's color.
+			u := *th
+			th = &u
+			p := *pal
+			pal = &p
+			if !dark {
+				th.Surface = th.Surface.Alpha(0.5)
+				p.tableHead = p.tableHead.Alpha(0.5)
+				p.procHead = p.procHead.Alpha(0.5)
+				p.procTable = p.procTable.Alpha(0.55)
+				p.diskTable = p.diskTable.Alpha(0.55)
+				p.note = p.note.Alpha(0.5)
+			}
+			code = newCodeTheme(th, pal)
+		}
+		currentLook = look{dark: dark, mica: mica, prefs: prefs, theme: th, colors: pal, code: code}
 	}
 	theme, colors = currentLook.theme, currentLook.colors
 	c.SetTheme(theme)

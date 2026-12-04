@@ -244,7 +244,11 @@ func (a *App) centerAndRight(c *ui.Context, m *mainLayout) {
 		return
 	}
 	right := func() {
-		ui.Column(c).Fill().Background(theme.Background).Children(func() {
+		bg := theme.Background
+		if micaOn(c) {
+			bg = ui.Transparent
+		}
+		ui.Column(c).Fill().Background(bg).Children(func() {
 			a.columnBlocks(c, m.rightTop, m.rightBottom, m.hasRT, m.hasRB, &a.rightMonitorPct, m.rightPct, defaultRightMonitorPct, m.rightLimits, true)
 		})
 	}
@@ -352,7 +356,11 @@ func (a *App) blockView(c *ui.Context, b block, right bool) {
 		a.monitorPanel(c)
 	case blockSessions:
 		if right {
-			ui.Column(c).Fill().Background(colors.sidebar).Children(func() { a.sessionPanel(c) })
+			bg := colors.sidebar
+			if micaOn(c) {
+				bg = ui.Transparent
+			}
+			ui.Column(c).Fill().Background(bg).Children(func() { a.sessionPanel(c) })
 			return
 		}
 		a.sessionPanel(c)

@@ -278,7 +278,13 @@ func (a *App) quickConnect(c *ui.Context, tab *Session, st *startState) {
 			list := ui.List(c, &st.list, len(rows), func(i int) {
 				h := rows[i].host
 				if h == nil {
-					ui.Text(c, rows[i].header.String()).FontSize(12).Bold().TextColor(theme.TextMuted).Padding(8, 12, 4, 12).Background(theme.Background)
+					bg := theme.Background
+					if micaOn(c) {
+						// The band over the material takes its tint, as
+						// the card under it does.
+						bg = theme.SurfaceHover
+					}
+					ui.Text(c, rows[i].header.String()).FontSize(12).Bold().TextColor(theme.TextMuted).Padding(8, 12, 4, 12).Background(bg)
 					return
 				}
 				color := theme.Text

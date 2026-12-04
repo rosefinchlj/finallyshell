@@ -126,8 +126,14 @@ func historyKey(goos string) keyCombo {
 func (a *App) commandBar(c *ui.Context, s *Session) {
 	b := &s.bar
 	live := barLive(s)
+	bg, line := theme.Background, colors.line
+	if micaOn(c) {
+		// The bar is a strip of the window under the terminal's card: the
+		// material shows there as it does beside the card.
+		bg, line = ui.Transparent, ui.Transparent
+	}
 	row := ui.Row(c.Key("command-bar")).Padding(4, 8).Gap(6).AlignItems(ui.Center).
-		Background(theme.Background).BorderWidth(1, 0, 0, 0).BorderColor(colors.line)
+		Background(bg).BorderWidth(1, 0, 0, 0).BorderColor(line)
 	var input ui.Element
 	var button bool // History clicked
 	row.Children(func() {

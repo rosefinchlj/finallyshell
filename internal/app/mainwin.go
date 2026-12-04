@@ -140,6 +140,7 @@ func (a *App) openMainWindowAt(from *mainWin, at *ui.Point) *mainWin {
 	w.kind = mainKind(a.winCount)
 	w.connTree.win = w.kind
 	w.bottomHidden = from.bottomHidden
+	w.leftHidden = from.leftHidden
 	a.in(w, func() {
 		a.restoreLeftPanel()
 		a.left.page = leftSessions

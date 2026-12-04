@@ -29,6 +29,9 @@ type platform struct {
 	// focused is the kinds of the open windows, the one focused last
 	// first (WindowOrder).
 	focused []app.WindowKind
+	// material is the main windows' material, kept for the ones opened
+	// later.
+	material config.WindowMaterial
 }
 
 // childWindow is an open secondary window, or a main window after the
@@ -71,11 +74,16 @@ func (p *platform) OpenWindow(spec app.WindowSpec, view func(c *ui.Context), clo
 	if at := spec.At; at != nil && !onWayland() {
 		pt := mygo.Point{X: int(at.X), Y: int(at.Y)}
 		workArea := mygo.Screen.DisplayNearestPoint(pt).WorkArea
-		opts.X, opts.Y = placeAt(pt, mygo.Size{Width: spec.Width, Height: spec.Height},
+		opts.X, opts.Y = placeAt(pt, mygo.Size{Width: opts.Width, Height: opts.Height},
 			parent.Bounds(), parent.ContentBounds(), workArea)
 	}
 	opts.Content = ui.View(view)
 	win := mygo.NewWindow(opts)
+	if runtime.GOOS == "windows" && spec.Main {
+		// Created with Mica, as the first window, the window can take the
+		// material the settings ask for, which changes later too.
+		win.SetVibrancy(windowVibrancy(p.material))
+	}
 	child := &childWindow{win: win, title: spec.Title, main: spec.Main}
 	p.windows[spec.Kind] = child
 	p.focused = append(p.focused, spec.Kind)
@@ -121,6 +129,20 @@ func secondaryWindowOptions(spec app.WindowSpec, parent *mygo.Window, bounds myg
 	}
 	if spec.Cascade {
 		opts.X, opts.Y = bounds.X+cascadeOffset, bounds.Y+cascadeOffset
+	}
+	if runtime.GOOS == "windows" && spec.Main {
+		// A main window after the first hides its native title bar too:
+		// the view draws one (App.View), and the window is created with
+		// Mica, the material the settings ask for set right after. Its
+		// height, the view's, grows by the bar the view draws in it.
+		opts.TitleBarStyle = mygo.TitleBarHidden
+		opts.TitleBarHeight = app.TitleBarHeight
+		opts.Vibrancy = mygo.VibrancyMica
+		opts.BackgroundColor = "light-dark(#f3f3f3, #202020)"
+		opts.Height += app.TitleBarHeight
+		if opts.MinHeight > 0 {
+			opts.MinHeight += app.TitleBarHeight
+		}
 	}
 	if !spec.TopLevel {
 		opts.Parent = parent
@@ -332,9 +354,17 @@ func (p *platform) Languages() []string        { return mygo.App.Languages() }
 // SetAppearance makes every window light or dark, or follow the system.
 func (p *platform) SetAppearance(a config.Appearance) { mygo.Theme.SetSource(themeSource(a)) }
 
-// SetWindowMaterial sets the material behind the main window.
+// SetWindowMaterial sets the material behind the main windows, and keeps
+// it for the ones opened later.
 func (p *platform) SetWindowMaterial(m config.WindowMaterial) {
-	p.win.SetVibrancy(windowVibrancy(m))
+	p.material = m
+	v := windowVibrancy(m)
+	p.win.SetVibrancy(v)
+	for _, w := range p.windows {
+		if w.main {
+			w.win.SetVibrancy(v)
+		}
+	}
 }
 
 // themeSource is the appearance a as MyGo names it.

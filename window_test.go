@@ -76,6 +76,19 @@ func TestSecondaryWindowOptions(t *testing.T) {
 	if modal.Parent != parent || !modal.Modal || !modal.DisableMinimize {
 		t.Errorf("modal dialog options %+v", modal)
 	}
+	// A main window after the first draws its own title bar as the first
+	// does, on Windows: its view's height grows by the bar it draws.
+	mainSpec := app.WindowSpec{Title: func() string { return "Main" }, Width: 1000, Height: 700, MinHeight: 500, Main: true}
+	main := secondaryWindowOptions(mainSpec, parent, bounds)
+	if runtime.GOOS == "windows" {
+		if main.TitleBarStyle != mygo.TitleBarHidden || main.TitleBarHeight != app.TitleBarHeight ||
+			main.Vibrancy != mygo.VibrancyMica || main.Height != 700+app.TitleBarHeight ||
+			main.MinHeight != 500+app.TitleBarHeight {
+			t.Errorf("main window options %+v", main)
+		}
+	} else if main.TitleBarStyle != "" || main.Vibrancy != "" || main.Height != 700 || main.MinHeight != 500 {
+		t.Errorf("main window chrome on %s: %+v", runtime.GOOS, main)
+	}
 }
 
 // fakeFront records what bringToFront does to a window.

@@ -221,7 +221,9 @@ type Settings struct {
 	TermBackgroundOpacity float32 `json:"termBackgroundOpacity,omitempty"`
 	// TermTransparency is how much of the window's material shows through
 	// the terminal when it has no background image, in percent: 0 is the
-	// color scheme's solid background.
+	// color scheme's solid background. The options page shows the
+	// opposite, the terminal's opacity (100 - it), as Windows Terminal
+	// does.
 	TermTransparency int `json:"termTransparency,omitempty"`
 
 	// The Transfers page of the options.
@@ -440,6 +442,11 @@ const (
 	DefaultTermFontSize      = 13.5
 	DefaultTermTheme         = "Tomorrow Night"
 	DefaultBackgroundOpacity = 30
+	// DefaultTermOpacity is the terminal's opacity over the window's
+	// material, 100 solid and 0 clear, as Windows Terminal opens.
+	// Settings keep the transparency, 100 - the opacity.
+	DefaultTermOpacity      = 80
+	DefaultTermTransparency = 100 - DefaultTermOpacity
 )
 
 // The values of Settings.TermBackgroundFit besides "", which covers the
@@ -453,10 +460,12 @@ func settingsPath() string { return filepath.Join(Dir(), "settings.json") }
 
 // LoadSettings reads the settings; the defaults when there is no file.
 func LoadSettings() Settings {
-	var s Settings
-	if data, err := os.ReadFile(settingsPath()); err == nil {
-		json.Unmarshal(data, &s)
+	data, err := os.ReadFile(settingsPath())
+	if err != nil {
+		return Settings{TermTransparency: DefaultTermTransparency}
 	}
+	var s Settings
+	json.Unmarshal(data, &s)
 	return s
 }
 

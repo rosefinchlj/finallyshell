@@ -69,23 +69,23 @@ func (a *App) backgroundPage(c *ui.Context) {
 				}
 			})
 		}).Description(locales.BackgroundOpacityHint())
-		ui.Field(c, locales.TermTransparency(), func() {
+		ui.Field(c, locales.TermOpacity(), func() {
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				pct := float64(a.settings.TermTransparency)
-				if ui.Slider(c, &pct, 0, 100).Width(220).Label(locales.TermTransparency()).
+				opacity := float64(100 - a.settings.TermTransparency)
+				if ui.Slider(c, &opacity, 0, 100).Width(220).Label(locales.TermOpacity()).
 					Disabled(a.settings.TermBackground != "").Changed() {
-					n := int(math.Round(pct))
+					n := 100 - int(math.Round(opacity))
 					a.changeTerminalSettings(func() { a.settings.TermTransparency = n })
 				}
-				ui.Text(c, fmt.Sprintf("%d%%", a.settings.TermTransparency)).Width(40)
+				ui.Text(c, fmt.Sprintf("%d%%", 100-a.settings.TermTransparency)).Width(40)
 			})
-		}).Description(locales.TermTransparencyHint())
+		}).Description(locales.TermOpacityHint())
 	})
 	a.lookPreview(c, false)
 	s := a.settings
 	a.lookFooter(c, locales.LookAppliesNow(), func() {
-		a.settings.TermBackgroundFit, a.settings.TermBackgroundOpacity, a.settings.TermTransparency = "", 0, 0
-	}, s.TermBackgroundFit == "" && s.TermBackgroundOpacity == 0 && s.TermTransparency == 0)
+		a.settings.TermBackgroundFit, a.settings.TermBackgroundOpacity, a.settings.TermTransparency = "", 0, config.DefaultTermTransparency
+	}, s.TermBackgroundFit == "" && s.TermBackgroundOpacity == 0 && s.TermTransparency == config.DefaultTermTransparency)
 }
 
 // imageErrorText says why the background image does not show, or "".

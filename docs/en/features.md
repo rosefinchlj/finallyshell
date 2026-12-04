@@ -1534,9 +1534,9 @@ Background image:
   or "Remove", deletes the old copy.
 - Fit: Cover (cropped), Contain or Tile. Opacity: 5% to 100%, 30% by
   default.
-- Without an image, Terminal transparency (0% to 100%, 0 by default) lets
-  the window's material show through the color scheme's background; with
-  an image it is disabled.
+- Without an image, Terminal opacity (0% to 100%, 80% by default) sets how
+  opaque the terminal's background is over the window's material; 100% is
+  the color scheme's solid background. With an image it is disabled.
 - A file that is not an image, or cannot be read, only shows an error. It
   is not copied and does not replace the current image.
 - If the copy goes missing (or the name in `settings.json` is not one of
@@ -2445,7 +2445,8 @@ file icon theme page under [File icon themes](#file-icon-themes).
 - Window material (Windows 11): Mica (the default) tints the window with
   the wallpaper, Acrylic blurs what is behind it, and Solid paints the
   window's own background. The title bar, the left column and the space
-  around the content show it; the terminal and the lists stay opaque.
+  around the content show it; the lists stay opaque, and the terminal's
+  own opacity sets how much of it shows through the terminal.
   The transparency slider beside it sets how much of the material shows
   through, from 100% to a nearly solid 10%. Saved as `windowMaterial`
   and `windowTransparency`.

@@ -4174,24 +4174,24 @@ func (msgs Messages) BackgroundOpacityHint() string {
 	return Catalog.Format(msgs.locale, "backgroundOpacityHint", nil)
 }
 
-// TermTransparency says "Terminal transparency"
+// TermOpacity says "Terminal opacity"
 // in the language the app shows.
-func TermTransparency() string { return In(i18n.Locale()).TermTransparency() }
+func TermOpacity() string { return In(i18n.Locale()).TermOpacity() }
 
-// TermTransparency says "Terminal transparency"
+// TermOpacity says "Terminal opacity"
 // in the language of msgs.
-func (msgs Messages) TermTransparency() string {
-	return Catalog.Format(msgs.locale, "termTransparency", nil)
+func (msgs Messages) TermOpacity() string {
+	return Catalog.Format(msgs.locale, "termOpacity", nil)
 }
 
-// TermTransparencyHint says "Without a background image, how much of the window's material shows through the terminal; 0 is the color scheme's sol…"
+// TermOpacityHint says "Without a background image, how opaque the terminal's background is over the window's material; 100% is the color sch…"
 // in the language the app shows.
-func TermTransparencyHint() string { return In(i18n.Locale()).TermTransparencyHint() }
+func TermOpacityHint() string { return In(i18n.Locale()).TermOpacityHint() }
 
-// TermTransparencyHint says "Without a background image, how much of the window's material shows through the terminal; 0 is the color scheme's sol…"
+// TermOpacityHint says "Without a background image, how opaque the terminal's background is over the window's material; 100% is the color sch…"
 // in the language of msgs.
-func (msgs Messages) TermTransparencyHint() string {
-	return Catalog.Format(msgs.locale, "termTransparencyHint", nil)
+func (msgs Messages) TermOpacityHint() string {
+	return Catalog.Format(msgs.locale, "termOpacityHint", nil)
 }
 
 // BackgroundCopyNote says "Finallyshell keeps a copy of the image in its settings folder, so moving or deleting the original changes nothing. Re…"

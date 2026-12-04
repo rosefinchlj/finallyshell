@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -580,6 +581,9 @@ func TestBackgroundImageErrors(t *testing.T) {
 // The General page's Window material row sets the material the window
 // asks for, and saves the choice.
 func TestWindowMaterialOption(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows 11's materials")
+	}
 	a, p := testApp(t)
 	a.openOptions()
 	opts := p.show(t, WindowOptions)

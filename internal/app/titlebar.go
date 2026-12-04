@@ -29,11 +29,11 @@ func (a *App) titleBarHeight(c *ui.Context) float32 {
 
 // micaOn tells whether the window's material shows behind what the view
 // leaves unpainted: a window created with it on Windows 11 22H2 and
-// later, with the system's transparency effects on, and not in high
-// contrast.
+// later, active (Windows draws a window that is not as a solid color),
+// with the system's transparency effects on, and not in high contrast.
 func micaOn(c *ui.Context) bool {
 	p := c.Preferences()
-	return c.Vibrancy() && !p.ReduceTransparency && !p.HighContrast
+	return c.Vibrancy() && c.WindowActive() && !p.ReduceTransparency && !p.HighContrast
 }
 
 // windowTransparency is how much of the material shows through the

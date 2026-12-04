@@ -320,6 +320,46 @@ func (a *App) sessionCount() int {
 	return n
 }
 
+// sessionMenu is the context menu of a session's row or tab: reconnect,
+// duplicate, move to another window, disconnect, its panes, rename, and
+// close. A new tab can only close. It reports whether the user closed
+// the session, which the caller does once the rows are built.
+func (a *App) sessionMenu(m *ui.Menu, s *Session) (closed bool) {
+	if s.isNewTab() {
+		if m.Item(locales.Close()).Danger().Chosen() {
+			closed = true
+		}
+		return closed
+	}
+	if m.Item(locales.Reconnect()).Chosen() {
+		a.reconnect(s)
+	}
+	if m.Item(locales.DuplicateSession()).Chosen() {
+		// In a tab of its own, though a new tab is selected.
+		if s.isLocal() {
+			a.openLocal(nil)
+		} else {
+			a.openSessionIn(nil, s.Host)
+		}
+	}
+	a.moveWindowMenu(m, s)
+	m.Separator()
+	if m.Item(locales.Disconnect()).Disabled(s.status != statusConnected && s.status != statusConnecting).Chosen() {
+		a.transfers.cancelSession(s)
+		s.stopConnection(true)
+		s.status, s.err = statusClosed, nil
+	}
+	m.Separator()
+	a.paneMenu(m, s)
+	m.Separator()
+	a.renameMenu(m, s)
+	m.Separator()
+	if m.Item(locales.Close()).Danger().Chosen() {
+		closed = true
+	}
+	return closed
+}
+
 // sessionRow is the tab of s, a session's or a new tab's dragging it
 // (dragRow), or a panel row. It reports whether the user closed it.
 func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element, closed bool) {
@@ -334,12 +374,10 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 	}
 	hovered := row.Hovered()
 	a.dragRow(c, row, s, active)
+	row.ContextMenu(func(m *ui.Menu) {
+		closed = a.sessionMenu(m, s) || closed
+	})
 	if s.isNewTab() {
-		row.ContextMenu(func(m *ui.Menu) {
-			if m.Item(locales.Close()).Danger().Chosen() {
-				closed = true
-			}
-		})
 		row.Children(func() {
 			// As wide as a status dot, so that the names line up.
 			ui.Box(c).Size(8, 8).Center().Shrink(0).Children(func() {
@@ -349,34 +387,6 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 		})
 		return row, closed
 	}
-	row.ContextMenu(func(m *ui.Menu) {
-		if m.Item(locales.Reconnect()).Chosen() {
-			a.reconnect(s)
-		}
-		if m.Item(locales.DuplicateSession()).Chosen() {
-			// In a tab of its own, though a new tab is selected.
-			if s.isLocal() {
-				a.openLocal(nil)
-			} else {
-				a.openSessionIn(nil, s.Host)
-			}
-		}
-		a.moveWindowMenu(m, s)
-		m.Separator()
-		if m.Item(locales.Disconnect()).Disabled(s.status != statusConnected && s.status != statusConnecting).Chosen() {
-			a.transfers.cancelSession(s)
-			s.stopConnection(true)
-			s.status, s.err = statusClosed, nil
-		}
-		m.Separator()
-		a.paneMenu(m, s)
-		m.Separator()
-		a.renameMenu(m, s)
-		m.Separator()
-		if m.Item(locales.Close()).Danger().Chosen() {
-			closed = true
-		}
-	})
 	// DoubleClicked, not RowDoubleClicked: the row takes the press from
 	// the list's, as it drags its session and chooses it (sessionPanel).
 	renaming := a.renaming(s)

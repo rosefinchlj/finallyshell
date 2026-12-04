@@ -65,13 +65,15 @@ func (a *App) sessionTab(c *ui.Context, s *Session, active bool, i int) (closed 
 		a.active = i
 	}
 	row.ContextMenu(func(m *ui.Menu) {
-		if m.Item(locales.Close()).Danger().Chosen() {
-			closed = true
-		}
+		closed = a.sessionMenu(m, s) || closed
 	})
 	row.Children(func() {
 		sessionMark(c, s)
-		ui.Text(c, listLabel(s)).FontSize(12).SingleLine().Ellipsis("…").MaxWidth(180)
+		if a.renaming(s) {
+			ui.Box(c).Width(160).Children(func() { a.renameField(c, active) })
+		} else {
+			ui.Text(c, listLabel(s)).FontSize(12).SingleLine().Ellipsis("…").MaxWidth(180)
+		}
 		if active || row.Hovered() {
 			if widgets.IconButton(c, "x", locales.CloseSession()).Size(16, 16).Clicked() {
 				closed = true

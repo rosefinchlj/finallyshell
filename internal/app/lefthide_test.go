@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 
 	"finallyshell/internal/config"
@@ -115,5 +116,38 @@ func TestLeftPanelHiddenClosesTab(t *testing.T) {
 		if s == web {
 			t.Error("the tab did not close")
 		}
+	}
+}
+
+// The row of tabs above the content has the session row's menu, not only
+// Close: reconnect, duplicate, move to a window, and rename, which the
+// tab shows as a field.
+func TestLeftPanelHiddenTabMenu(t *testing.T) {
+	a, _, tt, web, _ := panelApp(t)
+	a.setLeftPanelHidden(true)
+	tt.Frame()
+	r, ok := tt.AccessByRole(ui.RoleTab, web.label())
+	if !ok {
+		t.Fatalf("no tab for %s; texts %q", web.label(), tt.Texts())
+	}
+	tt.RightClickAt(r.Bounds.X+r.Bounds.W/2, r.Bounds.Y+r.Bounds.H/2)
+	menu := tt.Menu()
+	for _, item := range []string{locales.Reconnect(), locales.DuplicateSession(), locales.Disconnect(), locales.Close()} {
+		if !slices.Contains(menu, item) {
+			t.Errorf("no %q in %q", item, menu)
+		}
+	}
+	if err := tt.ChooseMenuItem(locales.Rename()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.rename.s != web || !tt.Focused(locales.Rename()) {
+		t.Fatalf("renaming %v, focused %v", a.rename.s, tt.Focused(locales.Rename()))
+	}
+	tt.Type("web-main")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := web.label(); got != "web-main" {
+		t.Errorf("the tab reads %q", got)
 	}
 }

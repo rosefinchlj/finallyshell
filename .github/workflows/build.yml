@@ -38,10 +38,10 @@ jobs:
             os: macos-latest
           - platform: darwin/amd64
             # Intel Macs, which cannot run an arm64 app at all (Rosetta
-            # translates x86_64 to arm64, never the reverse). Go
-            # cross-compiles the runner's architecture to this one, and MyGo
-            # fetches libghostty-vt-darwin-amd64.dylib for it.
-            os: macos-latest
+            # translates x86_64 to arm64, never the reverse). The Intel
+            # runner builds it natively, and MyGo fetches
+            # libghostty-vt-darwin-amd64.dylib for it.
+            os: macos-15-intel
           - platform: linux/amd64
             os: ubuntu-latest
           - platform: linux/arm64

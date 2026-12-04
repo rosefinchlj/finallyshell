@@ -92,6 +92,11 @@ func (a *App) panelTabRowAt(c *ui.Context, tabs []bottomTab, tab *int, collapsed
 		// the collapsed row, which is the panel's only visible part.
 		row.BorderColor(ui.Transparent).BorderWidth(1, 0, 0, 0)
 	} else {
+		// Over the material the line, which is the theme's gray, shows as
+		// a white stripe on the window's color: draw none.
+		if micaOn(c) {
+			row.BorderColor(ui.Transparent)
+		}
 		row.BorderWidth(0, 0, 1, 0)
 	}
 	if underTerminal {

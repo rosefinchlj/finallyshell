@@ -261,10 +261,20 @@ func (a *App) filePanel(c *ui.Context) {
 	defer a.moveFrameDone(c, f)
 	ui.Column(c.Key(s.ID)).Grow(1).Children(func() {
 		toolbar := ui.Row(c).Padding(4, 8).Gap(4).BorderWidth(0, 0, 1, 0).BorderColor(colors.line)
+		if micaOn(c) {
+			// As the tab row's: the line reads as white over the material.
+			toolbar.BorderColor(ui.Transparent)
+		}
 		if a.settings.FilePathBreadcrumbs {
 			toolbar.AlignItems(ui.Center)
 		}
 		toolbar.Children(func() {
+			// The buttons' separators are the theme's gray: over the
+			// material they read as white stripes, so draw none.
+			sep := colors.line
+			if micaOn(c) {
+				sep = ui.Transparent
+			}
 			a.filePathBar(c, s)
 			a.fileSearchField(c, s)
 			up := widgets.IconButton(c, "arrow-up", locales.ParentFolder())
@@ -283,7 +293,7 @@ func (a *App) filePanel(c *ui.Context) {
 				}
 			}
 			a.followButton(c, s)
-			ui.Box(c).Size(1, 16).Background(colors.line).Margin(0, 4)
+			ui.Box(c).Size(1, 16).Background(sep).Margin(0, 4)
 			// Their context menus also have the archive transfers.
 			uploadMenu := func(m *ui.Menu) { a.uploadMenuItems(m, s, f.cwd) }
 			if widgets.IconButton(c, "upload", locales.UploadFiles()).ContextMenu(uploadMenu).Clicked() {
@@ -304,7 +314,7 @@ func (a *App) filePanel(c *ui.Context) {
 			if f.loading || f.moving {
 				ui.Spinner(c)
 			}
-			ui.Box(c).Size(1, 16).Background(colors.line).Margin(0, 4)
+			ui.Box(c).Size(1, 16).Background(sep).Margin(0, 4)
 			a.downloadsButton(c)
 		})
 		if f.err != nil {

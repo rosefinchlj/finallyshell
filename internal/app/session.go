@@ -81,6 +81,13 @@ type Session struct {
 	// panelMax shows the session's bottom panel in place of its terminal
 	// in the main window (paneltab.go): never saved.
 	panelMax bool
+
+	// termSeen is true once the terminal area was built without a
+	// terminal, as while a connection is made, and termIn that the
+	// terminal has appeared: the terminal comes in as it first shows after
+	// the wait (terminal.go).
+	termSeen bool
+	termIn   bool
 }
 
 // errConnectionLost is a session whose shell ended.

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"finallyshell/locales"
 
 	"github.com/egoist/mygo/ui"
@@ -53,12 +55,24 @@ func (a *App) terminalArea(c *ui.Context) {
 			a.statusBanner(c, s)
 		}
 		if s.term() != nil {
-			a.paneArea(c, s)
+			// The terminal comes in after the wait: down a little and
+			// transparent, then up and opaque, as a page opening. A
+			// terminal built at once, as a test sets it, shows as it is.
+			comeIn := !s.termIn && s.termSeen
+			s.termIn = true
+			pose := ui.Pose{}
+			if comeIn {
+				pose = ui.Pose{Y: 6, Fade: 1}
+				c.Invalidate()
+			}
+			pane := ui.Box(c).Fill().Children(func() { a.paneArea(c, s) })
+			pane.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond})
 			if a.commandBarOn() && !a.cardBackdrop {
 				a.commandBar(c, s)
 			}
 			return
 		}
+		s.termSeen, s.termIn = true, false
 		connecting := s.status == statusConnecting
 		msg := ui.Column(c.Key(connecting)).Grow(1).Center().Gap(12)
 		if !connecting {

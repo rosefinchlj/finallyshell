@@ -24,13 +24,21 @@ import (
 // itself and ignore it, as full screen, which shows the terminal alone,
 // does.
 
+// panelRowHeight is about the height of the panel's row of tabs, which it
+// collapses to: the slide's end, close to the row's own height.
+const panelRowHeight = 30
+
 // setBottomPanelHidden collapses the bottom panel, or opens it, and
-// saves the choice.
+// saves the choice. Under the terminal it slides to its row, or from it;
+// elsewhere it goes at once.
 func (a *App) setBottomPanelHidden(hidden bool) {
 	if a.bottomHidden == hidden {
 		return
 	}
 	a.bottomHidden = hidden
+	if a.layout[blockPanel] == slotUnderTerminal && !a.panelMaximized() && a.panelRowOf(a.current()) == nil {
+		a.bottomAnimating = true
+	}
 	a.saveLayout()
 }
 
@@ -63,7 +71,9 @@ func (a *App) collapsedMainArea(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Background(bg).Children(func() {
 		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCard(c) })
-		a.panelTabRow(c, a.bottomTabs(), &a.bottomTab, true)
+		ui.Column(c).Height(panelRowHeight).FillWidth().Children(func() {
+			a.panelTabRow(c, a.bottomTabs(), &a.bottomTab, true)
+		})
 	})
 }
 

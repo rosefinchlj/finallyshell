@@ -3,6 +3,7 @@ package app
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/locales"
@@ -25,6 +26,12 @@ func panelTabsY(t *testing.T, tt *ui.Tester) float32 {
 		t.Fatalf("no Files tab; texts %q", tt.Texts())
 	}
 	return r.Y
+}
+
+// settleBottom finishes the bottom panel's slide, which takes 180 ms.
+func settleBottom(tt *ui.Tester) {
+	tt.Advance(250 * time.Millisecond)
+	tt.Frame()
 }
 
 // The button collapses the bottom panel to its tab row, and the terminal
@@ -52,6 +59,7 @@ func TestBottomPanelButton(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	settleBottom(tt)
 	if !a.bottomHidden || !config.LoadSettings().BottomPanelHidden {
 		t.Fatalf("hidden %v, saved %v", a.bottomHidden, config.LoadSettings().BottomPanelHidden)
 	}
@@ -73,6 +81,7 @@ func TestBottomPanelButton(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	settleBottom(tt)
 	if a.bottomHidden || config.LoadSettings().BottomPanelHidden || a.bottomTab != tabProcesses || a.terminalPct != pct {
 		t.Errorf("hidden %v, tab %d, terminal %v%% want %v%%", a.bottomHidden, a.bottomTab, a.terminalPct, pct)
 	}
@@ -88,6 +97,7 @@ func TestBottomPanelButton(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	settleBottom(tt)
 	if !a.bottomHidden || !tt.HasText("显示面板") {
 		t.Errorf("hidden %v; texts %q", a.bottomHidden, tt.Texts())
 	}
@@ -101,11 +111,13 @@ func TestBottomPanelShortcutMenuAndTabs(t *testing.T) {
 	k := a.shortcut(scBottomPanel)
 	tt.Key(k.Mods, k.Key)
 	tt.Frame()
+	settleBottom(tt)
 	if !a.bottomHidden {
 		t.Fatal("the shortcut did not collapse the panel")
 	}
 	tt.Key(k.Mods, k.Key)
 	tt.Frame()
+	settleBottom(tt)
 	if a.bottomHidden {
 		t.Fatal("the shortcut did not open the panel")
 	}
@@ -120,6 +132,7 @@ func TestBottomPanelShortcutMenuAndTabs(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	settleBottom(tt)
 	if !a.bottomHidden {
 		t.Fatal("the menu did not collapse the panel")
 	}
@@ -133,6 +146,7 @@ func TestBottomPanelShortcutMenuAndTabs(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	settleBottom(tt)
 	if a.bottomHidden {
 		t.Fatal("the menu did not open the panel")
 	}
@@ -141,10 +155,12 @@ func TestBottomPanelShortcutMenuAndTabs(t *testing.T) {
 	for _, tab := range []int{tabNetwork, tabProcesses} {
 		a.setBottomPanelHidden(true)
 		tt.Frame()
+		settleBottom(tt)
 		if err := tt.Click(a.bottomTabs()[tab].label); err != nil {
 			t.Fatal(err)
 		}
 		tt.Frame()
+		settleBottom(tt)
 		if a.bottomHidden || a.bottomTab != tab {
 			t.Errorf("tab %d: hidden %v on tab %d", tab, a.bottomHidden, a.bottomTab)
 		}
@@ -221,5 +237,39 @@ func TestBottomPanelHiddenRestored(t *testing.T) {
 	a.setBottomPanelHidden(false)
 	if b := New(p); b.bottomHidden {
 		t.Error("open not read back")
+	}
+}
+
+// The panel slides to its row and back: it takes the 180 ms, not a frame.
+func TestBottomPanelSlide(t *testing.T) {
+	a, _, tt, _, _ := panelApp(t)
+	openY := panelTabsY(t, tt)
+	a.setBottomPanelHidden(true)
+	tt.Frame()
+	tt.Advance(30 * time.Millisecond)
+	tt.Frame()
+	if !a.bottomAnimating {
+		t.Fatal("the panel collapsed in one frame")
+	}
+	if y := panelTabsY(t, tt); y <= openY || y >= 780 {
+		t.Errorf("the panel's row at %v in the middle of the slide", y)
+	}
+	settleBottom(tt)
+	if a.bottomAnimating || !a.bottomHidden {
+		t.Fatalf("after the slide: animating %v, hidden %v", a.bottomAnimating, a.bottomHidden)
+	}
+	a.setBottomPanelHidden(false)
+	tt.Frame()
+	tt.Advance(30 * time.Millisecond)
+	tt.Frame()
+	if !a.bottomAnimating {
+		t.Fatal("the panel opened in one frame")
+	}
+	settleBottom(tt)
+	if a.bottomAnimating || a.bottomHidden {
+		t.Fatalf("after the slide: animating %v, hidden %v", a.bottomAnimating, a.bottomHidden)
+	}
+	if y := panelTabsY(t, tt); y != openY {
+		t.Errorf("the panel's row back at %v, want %v", y, openY)
 	}
 }

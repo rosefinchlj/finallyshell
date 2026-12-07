@@ -187,6 +187,11 @@ type mainWin struct {
 	leftAnimating bool
 	leftFirst     bool
 	tabsSlide     float32
+	// bottomAnimating is true while the bottom panel slides between its
+	// page and its row of tabs, and bottomSlide the height it is drawn at
+	// (panelhide.go, layoutview.go).
+	bottomAnimating bool
+	bottomSlide     float32
 	// panelTabsScroll is how far the bottom panel's tabs are scrolled
 	// sideways, where they do not fit.
 	panelTabsScroll ui.ScrollState
@@ -457,6 +462,20 @@ func (a *App) mainArea(c *ui.Context) {
 			target = sessionTabsHeight
 		}
 		a.tabsSlide = probe.AnimateTo("tabs-height", target, ui.Animation{Duration: leftSlideDuration})
+		bottom := ui.Box(c)
+		room := max(a.mainH-a.tabsSlide, 0)
+		expanded := room * (100 - a.terminalPct) / 100
+		bTarget := expanded
+		if a.bottomHidden {
+			bTarget = panelRowHeight
+		}
+		if a.bottomAnimating {
+			a.bottomSlide = bottom.AnimateTo("bottom-height", bTarget, ui.Animation{Duration: leftSlideDuration})
+		} else {
+			// Between slides the height is the layout's, however it
+			// changed: a drag, a resize, the first frame.
+			a.bottomSlide = bottom.Jump("bottom-height", bTarget)
+		}
 		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.mainWindow(c) })
 	})
 }

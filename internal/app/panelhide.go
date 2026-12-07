@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"finallyshell/internal/widgets"
 	"finallyshell/locales"
 
@@ -31,6 +33,13 @@ func (a *App) setBottomPanelHidden(hidden bool) {
 		return
 	}
 	a.bottomHidden = hidden
+	if a.layout[blockPanel] == slotUnderTerminal && !a.panelMaximized() && a.panelRowOf(a.current()) == nil {
+		if hidden {
+			a.rowEnter = true
+		} else {
+			a.panelEnter = true
+		}
+	}
 	a.saveLayout()
 }
 
@@ -63,7 +72,15 @@ func (a *App) collapsedMainArea(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Background(bg).Children(func() {
 		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCard(c) })
-		a.panelTabRow(c, a.bottomTabs(), &a.bottomTab, true)
+		row := ui.Column(c).Shrink(0).FillWidth()
+		pose := ui.Pose{}
+		if a.rowEnter {
+			a.rowEnter = false
+			pose = ui.Pose{Y: 8, Fade: 1}
+			c.Invalidate()
+		}
+		row.AnimatePose(pose, ui.Animation{Duration: 150 * time.Millisecond})
+		row.Children(func() { a.panelTabRow(c, a.bottomTabs(), &a.bottomTab, true) })
 	})
 }
 

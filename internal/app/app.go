@@ -191,6 +191,11 @@ type mainWin struct {
 	// for none: the terminal of another fades in as it is switched to
 	// (terminal.go).
 	lastTermID int64
+	// panelEnter and rowEnter are set as the bottom panel opens and
+	// collapses: its card or its row comes in a little and fades in, the
+	// panel itself changing height at once (panelhide.go).
+	panelEnter bool
+	rowEnter   bool
 	// panelTabsScroll is how far the bottom panel's tabs are scrolled
 	// sideways, where they do not fit.
 	panelTabsScroll ui.ScrollState
@@ -529,6 +534,13 @@ func (a *App) bottomPanel(c *ui.Context, tab *int) {
 		card := ui.Column(c).Fill().Radius(10).Background(theme.Surface).
 			Shadow(0, 1, 4, 0, shadow).
 			ClipInset(0, 0, 0, 0, 10)
+		pose := ui.Pose{}
+		if a.panelEnter && a.drawing == nil && !a.panelMaximized() {
+			a.panelEnter = false
+			pose = ui.Pose{Y: 8, Fade: 1}
+			c.Invalidate()
+		}
+		card.AnimatePose(pose, ui.Animation{Duration: 150 * time.Millisecond})
 		// The page comes in as another tab is chosen, not as the panel
 		// first shows.
 		last := ui.Local(card, "bottom-tab", func() int { return -1 })

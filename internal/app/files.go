@@ -311,8 +311,13 @@ func (a *App) filePanel(c *ui.Context) {
 			if dl.Clicked() && len(names) > 0 {
 				a.download(s, names, "")
 			}
+			// The spinner has its room in the row even while no list
+			// loads: taking it as one loads would move every button left
+			// as the path bar gives it the room, and back as it ends, on
+			// every directory.
+			busy := ui.Box(c).Size(c.Theme().FontSize*1.25, c.Theme().FontSize*1.25).Shrink(0)
 			if f.loading || f.moving {
-				ui.Spinner(c)
+				busy.Children(func() { ui.Spinner(c) })
 			}
 			ui.Box(c).Size(1, 16).Background(sep).Margin(0, 4)
 			a.downloadsButton(c)

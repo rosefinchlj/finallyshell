@@ -506,3 +506,48 @@ func TestFileSearchPlaces(t *testing.T) {
 		t.Fatalf("window, Escape: open %v, rows %q", f.search.open, shownNames(f))
 	}
 }
+
+// The toolbar's buttons keep their place through a load and the search
+// opening: the spinner has its room in the row whether or not it shows,
+// so no directory switch moves them.
+func TestFileToolbarKeepsItsButtons(t *testing.T) {
+	a, p := testApp(t)
+	s := demoSession(a, "files", "127.0.0.1")
+	s.sftp = localSFTP(t)
+	a.active = 0
+	a.bottomTab = tabFiles
+	s.files = fileState{}
+	s.files.init()
+	s.files.cwd = "/home/liujun"
+	s.files.pathEdit = s.files.cwd
+	s.files.entries = []remotefs.Entry{{Name: "readme.txt", Size: 12}}
+	tt := ui.NewTester(a.View, 1280, 820)
+	p.tt = tt
+	tt.Frame()
+	downloadX := func() float32 {
+		t.Helper()
+		b, ok := tt.AccessByRole(ui.RoleButton, locales.Download())
+		if !ok {
+			t.Fatal("no Download button")
+		}
+		return b.Bounds.X
+	}
+	idle := downloadX()
+	s.files.loading = true
+	tt.Frame()
+	if x := downloadX(); x != idle {
+		t.Errorf("loading moved the buttons from %v to %v", idle, x)
+	}
+	s.files.loading = false
+	tt.Frame()
+	if x := downloadX(); x != idle {
+		t.Errorf("the load's end moved the buttons from %v to %v", idle, x)
+	}
+	if err := tt.Click(locales.SearchFiles()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if x := downloadX(); x != idle {
+		t.Errorf("the search moved the buttons from %v to %v", idle, x)
+	}
+}

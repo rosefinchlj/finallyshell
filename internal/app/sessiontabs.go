@@ -7,6 +7,23 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// sessionTabsHeight is the height of the row of the sessions' tabs.
+const sessionTabsHeight = 34
+
+// sessionTabsShown tells whether the row of the sessions' tabs shows: the
+// left column hides, or hides on the way, and a session is open.
+func (a *App) sessionTabsShown(m *mainLayout) bool {
+	if !a.leftHidden || !m.leftHidable {
+		return false
+	}
+	for _, s := range a.sessions {
+		if !s.isPanelTab() && !s.isNewTab() {
+			return true
+		}
+	}
+	return false
+}
+
 // sessionTabs is the row of the sessions' tabs above the content while the
 // left column is hidden: a click chooses a session, its x closes it, and
 // the plus opens a new tab.
@@ -28,7 +45,7 @@ func (a *App) sessionTabs(c *ui.Context) {
 		bg = ui.Transparent
 	}
 	var closing *Session
-	ui.Row(c).Height(34).Shrink(0).AlignItems(ui.Center).Padding(4, 6).Gap(4).Background(bg).Children(func() {
+	ui.Row(c).Height(sessionTabsHeight).Shrink(0).AlignItems(ui.Center).Padding(4, 6).Gap(4).Background(bg).Children(func() {
 		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
 			for i, s := range a.sessions {
 				if s.isPanelTab() {

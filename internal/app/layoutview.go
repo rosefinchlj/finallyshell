@@ -85,6 +85,7 @@ type mainLayout struct {
 	panelGone                                      bool // maximized, or in a window of its own
 	hiddenStrip                                    bool // the panel hidden alone on the right: the strip
 	leftHidden                                     bool // the left column hidden: the strip
+	leftHidable                                    bool // the arrangement has a left column
 	panelMax                                       bool // the panel in place of the terminal
 	leftMin, rightMin, centerMin                   float32
 	leftW, rightW                                  float32 // as drawn this frame
@@ -106,7 +107,8 @@ func (a *App) layoutNowWith(w, h float32, keepLeft bool) mainLayout {
 	m.panelHidden = a.bottomHidden && !m.panelGone
 	// A hidden left column is one no block shows in: the terminal takes
 	// its width, and a strip shows how to bring it back.
-	m.leftHidden = a.leftHidden && !keepLeft && l.inColumn(-1)
+	m.leftHidable = l.inColumn(-1)
+	m.leftHidden = a.leftHidden && !keepLeft && m.leftHidable
 	take := func(s config.Slot) (block, bool) {
 		b, ok := l.at(s)
 		if ok && b == blockPanel && m.panelGone {
@@ -350,16 +352,23 @@ func (a *App) centerArea(c *ui.Context, m *mainLayout) {
 			a.terminalCard(c)
 		}
 	}
-	if m.leftHidden {
-		// The sessions' tabs take the left column's place above the
-		// content while it is hidden.
-		ui.Column(c).Fill().Children(func() {
-			a.sessionTabs(c)
-			ui.Column(c).Grow(1).MinHeight(0).Children(inner)
+	// The sessions' tabs take the left column's place above the content
+	// while it is hidden; the row grows and shrinks with the slide, so
+	// that it does not pop in when the column goes.
+	ui.Column(c).Fill().Children(func() {
+		tabs := ui.Column(c).Shrink(0).Clip()
+		target := float32(0)
+		if a.sessionTabsShown(m) {
+			target = sessionTabsHeight
+		}
+		h := tabs.AnimateTo("tabs-height", target, ui.Animation{Duration: leftSlideDuration})
+		tabs.Height(h).Children(func() {
+			if h > 0 {
+				a.sessionTabs(c)
+			}
 		})
-		return
-	}
-	inner()
+		ui.Column(c).Grow(1).MinHeight(0).Children(inner)
+	})
 }
 
 // columnBlocks fills a column with the blocks of its places, top over

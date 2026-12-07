@@ -68,6 +68,36 @@ func (a *App) requestCloseAllSessions() {
 	}, closeRows)
 }
 
+// requestCloseSessions closes rows as the session menu's "Close others",
+// "Close all above" and "Close all below" (or "to the left" and "to the
+// right", among the tabs) ask: each as closeSession closes it. It asks
+// once, not per session, when any of them would ask on its own, and then
+// closes the rows there were when it asked, as Close all does.
+func (a *App) requestCloseSessions(rows []*Session) {
+	if len(rows) == 0 {
+		return
+	}
+	rows = slices.Clone(rows)
+	closeRows := func() {
+		// A session takes its panel row along, and one closed in the
+		// meantime is gone: closeSession passes over both.
+		for _, s := range rows {
+			a.closeSession(s)
+		}
+	}
+	if !slices.ContainsFunc(rows, a.confirmsClose) {
+		closeRows()
+		return
+	}
+	a.confirmClose(Confirmation{
+		Title:   locales.AppTitle(),
+		Message: locales.ConfirmCloseSessionsTitle(len(rows)),
+		Detail:  locales.ConfirmCloseSessionsNote(),
+		OK:      locales.Close(),
+		Cancel:  locales.Cancel(),
+	}, closeRows)
+}
+
 // confirmClose asks q and runs do if the user says yes. One question at a
 // time: a close asked for while one is up is dropped.
 func (a *App) confirmClose(q Confirmation, do func()) {

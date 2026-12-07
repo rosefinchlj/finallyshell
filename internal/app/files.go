@@ -100,6 +100,18 @@ func (f *fileState) chosenNames() []string {
 // openDir lists dir in the table and makes it the current directory.
 func (a *App) openDir(s *Session, dir string) { a.listDir(s, dir, false) }
 
+// upDir lists the folder above the one shown, as Backspace does in a file
+// manager: the root has none.
+func (a *App) upDir(s *Session) {
+	f := &s.files
+	if f.cwd == "" {
+		return
+	}
+	if parent := path.Dir(f.cwd); parent != f.cwd {
+		a.openDir(s, parent)
+	}
+}
+
 // listDir is openDir; quiet leaves the panel as it was, with no error,
 // when dir can't be read, as when it follows the shell into a folder
 // SFTP can't open.
@@ -382,6 +394,9 @@ func (a *App) dirTree(c *ui.Context, s *Session) {
 			}
 		})
 	}).Fill()
+	if tree.Shortcut(0, ui.KeyBackspace) {
+		a.upDir(s)
+	}
 	if tree.Changed() {
 		if dir := f.tree.Item(f.treeRow); dir != "" && dir != f.cwd {
 			a.openDir(s, dir)
@@ -441,10 +456,13 @@ func (a *App) fileTable(c *ui.Context, s *Session) {
 			pasteFiles()
 		}
 		// F2 renames the row chosen; Delete, or Cmd+Backspace as in
-		// Finder, deletes those chosen.
+		// Finder, deletes those chosen; Backspace alone goes up a folder.
 		rename := f.table.Shortcut(c, 0, ui.KeyF2)
 		del := f.table.Shortcut(c, 0, ui.KeyDelete)
 		del = f.table.Shortcut(c, ui.Cmd, ui.KeyBackspace) || del
+		if f.table.Shortcut(c, 0, ui.KeyBackspace) {
+			a.upDir(s)
+		}
 		if e, ok := f.entry(f.chosenNames()); ok && rename {
 			a.askRename(s, path.Join(f.cwd, e.Name), e.IsDir())
 		}

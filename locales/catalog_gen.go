@@ -744,6 +744,78 @@ func (msgs Messages) CloseAllSessions() string {
 	return Catalog.Format(msgs.locale, "closeAllSessions", nil)
 }
 
+// CloseOthers says "Close others"
+// in the language the app shows.
+func CloseOthers() string { return In(i18n.Locale()).CloseOthers() }
+
+// CloseOthers says "Close others"
+// in the language of msgs.
+func (msgs Messages) CloseOthers() string {
+	return Catalog.Format(msgs.locale, "closeOthers", nil)
+}
+
+// CloseAllAbove says "Close all above"
+// in the language the app shows.
+func CloseAllAbove() string { return In(i18n.Locale()).CloseAllAbove() }
+
+// CloseAllAbove says "Close all above"
+// in the language of msgs.
+func (msgs Messages) CloseAllAbove() string {
+	return Catalog.Format(msgs.locale, "closeAllAbove", nil)
+}
+
+// CloseAllBelow says "Close all below"
+// in the language the app shows.
+func CloseAllBelow() string { return In(i18n.Locale()).CloseAllBelow() }
+
+// CloseAllBelow says "Close all below"
+// in the language of msgs.
+func (msgs Messages) CloseAllBelow() string {
+	return Catalog.Format(msgs.locale, "closeAllBelow", nil)
+}
+
+// CloseAllLeft says "Close all to the left"
+// in the language the app shows.
+func CloseAllLeft() string { return In(i18n.Locale()).CloseAllLeft() }
+
+// CloseAllLeft says "Close all to the left"
+// in the language of msgs.
+func (msgs Messages) CloseAllLeft() string {
+	return Catalog.Format(msgs.locale, "closeAllLeft", nil)
+}
+
+// CloseAllRight says "Close all to the right"
+// in the language the app shows.
+func CloseAllRight() string { return In(i18n.Locale()).CloseAllRight() }
+
+// CloseAllRight says "Close all to the right"
+// in the language of msgs.
+func (msgs Messages) CloseAllRight() string {
+	return Catalog.Format(msgs.locale, "closeAllRight", nil)
+}
+
+// ConfirmCloseSessionsTitle says "{count, plural, one {Close # session?} other {Close # sessions?}}"
+// in the language the app shows.
+func ConfirmCloseSessionsTitle(count int) string {
+	return In(i18n.Locale()).ConfirmCloseSessionsTitle(count)
+}
+
+// ConfirmCloseSessionsTitle says "{count, plural, one {Close # session?} other {Close # sessions?}}"
+// in the language of msgs.
+func (msgs Messages) ConfirmCloseSessionsTitle(count int) string {
+	return Catalog.Format(msgs.locale, "confirmCloseSessionsTitle", map[string]any{"count": count})
+}
+
+// ConfirmCloseSessionsNote says "This will end those sessions and cancel their active file transfers."
+// in the language the app shows.
+func ConfirmCloseSessionsNote() string { return In(i18n.Locale()).ConfirmCloseSessionsNote() }
+
+// ConfirmCloseSessionsNote says "This will end those sessions and cancel their active file transfers."
+// in the language of msgs.
+func (msgs Messages) ConfirmCloseSessionsNote() string {
+	return Catalog.Format(msgs.locale, "confirmCloseSessionsNote", nil)
+}
+
 // ConfirmCloseAllSessionsTitle says "Close all sessions?"
 // in the language the app shows.
 func ConfirmCloseAllSessionsTitle() string { return In(i18n.Locale()).ConfirmCloseAllSessionsTitle() }

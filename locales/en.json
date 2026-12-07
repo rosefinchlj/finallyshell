@@ -126,6 +126,20 @@
   "close": "Close",
   "closeSession": "Close session",
   "closeAllSessions": "Close all",
+  "closeOthers": "Close others",
+  "closeAllAbove": "Close all above",
+  "closeAllBelow": "Close all below",
+  "closeAllLeft": "Close all to the left",
+  "closeAllRight": "Close all to the right",
+  "confirmCloseSessionsTitle": "{count, plural, one {Close # session?} other {Close # sessions?}}",
+  "@confirmCloseSessionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmCloseSessionsNote": "This will end those sessions and cancel their active file transfers.",
   "confirmCloseAllSessionsTitle": "Close all sessions?",
   "confirmCloseAllSessionsNote": "This will end every session and cancel any active file transfers.",
   "statusConnecting": "Connecting…",

@@ -551,3 +551,25 @@ func TestFileToolbarKeepsItsButtons(t *testing.T) {
 		t.Errorf("the search moved the buttons from %v to %v", idle, x)
 	}
 }
+
+// Backspace goes up to the folder above, as a file manager's does, and
+// the root has none.
+func TestFileBackspaceUp(t *testing.T) {
+	_, p, tt, s, _ := newSearchFixture(t)
+	f := &s.files
+	root := f.cwd
+	settle := func(what string, want string) {
+		t.Helper()
+		p.until(t, what, func() bool { return f.cwd == want && !f.loading })
+		tt.Frame()
+	}
+	// Into src by the table: Enter opens the row chosen.
+	if err := tt.Click("src"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Key(0, ui.KeyEnter)
+	settle("src", path.Join(root, "src"))
+	tt.Key(0, ui.KeyBackspace)
+	settle("the folder above", root)
+}

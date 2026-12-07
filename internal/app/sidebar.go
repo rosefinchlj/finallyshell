@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 
 	"finallyshell/internal/icons"
 	"finallyshell/internal/monitor"
@@ -321,10 +322,12 @@ func (a *App) sessionCount() int {
 }
 
 // sessionMenu is the context menu of a session's row or tab: reconnect,
-// duplicate, move to another window, disconnect, its panes, rename, and
-// close. A new tab can only close. It reports whether the user closed
-// the session, which the caller does once the rows are built.
-func (a *App) sessionMenu(m *ui.Menu, s *Session) (closed bool) {
+// duplicate, move to another window, disconnect, its panes, rename, close
+// the other rows, those above or below it (to the left or right among the
+// tabs, with vertical true for the rows of a list), and close. A new tab
+// can only close. It reports whether the user closed the session, which
+// the caller does once the rows are built.
+func (a *App) sessionMenu(m *ui.Menu, s *Session, vertical bool) (closed bool) {
 	if s.isNewTab() {
 		if m.Item(locales.Close()).Danger().Chosen() {
 			closed = true
@@ -354,6 +357,27 @@ func (a *App) sessionMenu(m *ui.Menu, s *Session) (closed bool) {
 	m.Separator()
 	a.renameMenu(m, s)
 	m.Separator()
+	// The rows around it in the window's list, which the list or the tabs
+	// close once built (afterList): a row cannot go while they build.
+	if idx := slices.Index(a.sessions, s); idx >= 0 {
+		others := slices.DeleteFunc(slices.Clone(a.sessions), func(other *Session) bool { return other == s })
+		if m.Item(locales.CloseOthers()).Disabled(len(others) == 0).Chosen() {
+			a.afterList = func() { a.requestCloseSessions(others) }
+		}
+		before, after := locales.CloseAllAbove(), locales.CloseAllBelow()
+		if !vertical {
+			before, after = locales.CloseAllLeft(), locales.CloseAllRight()
+		}
+		if m.Item(before).Disabled(idx == 0).Chosen() {
+			rows := slices.Clone(a.sessions[:idx])
+			a.afterList = func() { a.requestCloseSessions(rows) }
+		}
+		if m.Item(after).Disabled(idx == len(a.sessions)-1).Chosen() {
+			rows := slices.Clone(a.sessions[idx+1:])
+			a.afterList = func() { a.requestCloseSessions(rows) }
+		}
+		m.Separator()
+	}
 	if m.Item(locales.Close()).Danger().Chosen() {
 		closed = true
 	}
@@ -375,7 +399,7 @@ func (a *App) sessionRow(c *ui.Context, s *Session, active bool) (row ui.Element
 	hovered := row.Hovered()
 	a.dragRow(c, row, s, active)
 	row.ContextMenu(func(m *ui.Menu) {
-		closed = a.sessionMenu(m, s) || closed
+		closed = a.sessionMenu(m, s, true) || closed
 	})
 	if s.isNewTab() {
 		row.Children(func() {

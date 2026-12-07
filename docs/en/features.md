@@ -174,7 +174,12 @@ reordered by dragging: a line shows where the row will go, and the list
 scrolls as the row nears its top or bottom. Dragged out of the window, a
 session moves to another (see [More windows](#more-windows)). The context menu of a session has Reconnect,
 Duplicate session, Move to new window, Move to window (see
-[More windows](#more-windows)), Disconnect, Rename and Close.
+[More windows](#more-windows)), Disconnect, Rename, Close others, Close
+all above, Close all below and Close. Close others and the two Close all
+items close the other rows of this window around the one clicked —
+Close all to the left and Close all to the right in the row of tabs the
+hidden left column shows — and ask once when any of them would ask on
+its own, as Close all does.
 
 To close everything at once, right-click the blank area of the session
 list and choose "Close all": it closes every session, local terminal and
@@ -1576,6 +1581,8 @@ folder. Choose **Breadcrumb navigation** under
 In breadcrumb mode, click a folder in the path bar to go straight to it.
 When space is tight, the ellipsis menu holds the earlier folders. Click the
 pencil to edit the path, then press Enter to open it or Escape to cancel.
+With the file table focused, Backspace goes up to the parent folder, as a
+file manager's does; in the root it does nothing.
 
 ### Sorting files
 

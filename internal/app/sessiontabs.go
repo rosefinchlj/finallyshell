@@ -62,9 +62,14 @@ func (a *App) sessionTabs(c *ui.Context) {
 	})
 	// Closing a tab here would take it out of a.sessions while the rows
 	// after it are still to be built, as it would in the session list
-	// (sidebar.go): close it once the row is built.
+	// (sidebar.go): close it once the row is built, and run what its menu
+	// asked for, as the rows around it.
 	if closing != nil {
 		a.requestCloseSession(closing)
+	}
+	if later := a.afterList; later != nil {
+		a.afterList = nil
+		later()
 	}
 }
 
@@ -82,7 +87,7 @@ func (a *App) sessionTab(c *ui.Context, s *Session, active bool, i int) (closed 
 		a.active = i
 	}
 	row.ContextMenu(func(m *ui.Menu) {
-		closed = a.sessionMenu(m, s) || closed
+		closed = a.sessionMenu(m, s, false) || closed
 	})
 	row.Children(func() {
 		sessionMark(c, s)

@@ -187,15 +187,22 @@ type mainWin struct {
 	leftAnimating bool
 	leftFirst     bool
 	tabsSlide     float32
+	// bottomAnimating is true while the bottom panel slides between its
+	// page and its row of tabs, and bottomSlide the height it is drawn at
+	// (panelhide.go, layoutview.go).
+	bottomAnimating bool
+	bottomSlide     float32
+	// termAreaExpanded and termAreaCollapsed are the terminal area's
+	// heights with the panel open and collapsed, as last drawn, and
+	// termSlideTo the height the slide keeps the terminal at
+	// (panelhide.go, terminal.go).
+	termAreaExpanded  float32
+	termAreaCollapsed float32
+	termSlideTo       float32
 	// lastTermID is the session whose terminal the window showed last, 0
 	// for none: the terminal of another fades in as it is switched to
 	// (terminal.go).
 	lastTermID int64
-	// panelEnter and rowEnter are set as the bottom panel opens and
-	// collapses: its card or its row comes in a little and fades in, the
-	// panel itself changing height at once (panelhide.go).
-	panelEnter bool
-	rowEnter   bool
 	// panelTabsScroll is how far the bottom panel's tabs are scrolled
 	// sideways, where they do not fit.
 	panelTabsScroll ui.ScrollState
@@ -466,6 +473,22 @@ func (a *App) mainArea(c *ui.Context) {
 			target = sessionTabsHeight
 		}
 		a.tabsSlide = probe.AnimateTo("tabs-height", target, ui.Animation{Duration: leftSlideDuration})
+		bottom := ui.Box(c)
+		room := max(a.mainH-a.tabsSlide, 0)
+		// The split keeps a DIP for its divider: the panel's pane is the
+		// room less it.
+		expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
+		bTarget := expanded
+		if a.bottomHidden {
+			bTarget = panelRowHeight
+		}
+		if a.bottomAnimating {
+			a.bottomSlide = bottom.AnimateTo("bottom-height", bTarget, ui.Animation{Duration: bottomSlideDuration})
+		} else {
+			// Between slides the height is the layout's, however it
+			// changed: a drag, a resize, the first frame.
+			a.bottomSlide = bottom.Jump("bottom-height", bTarget)
+		}
 		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.mainWindow(c) })
 	})
 }
@@ -531,17 +554,6 @@ func (a *App) bottomPanel(c *ui.Context, tab *int) {
 	ui.Column(c).Fill().PaddingY(4).Children(func() {
 		// A shadow rather than a border, which would take the width the
 		// commands' names need.
-		// The card comes up the last 16 DIPs as the panel opens: the
-		// height above it moves, so that the terminal's room does not
-		// change with it.
-		padProbe := ui.Box(c)
-		if a.panelEnter && a.drawing == nil && !a.panelMaximized() {
-			a.panelEnter = false
-			padProbe.Jump("panel-pad", 16)
-		}
-		if pad := padProbe.AnimateTo("panel-pad", 0, ui.Animation{Duration: 180 * time.Millisecond}); pad > 0 {
-			ui.Box(c).Height(pad).FillWidth()
-		}
 		card := ui.Column(c).Fill().Radius(10).Background(theme.Surface).
 			Shadow(0, 1, 4, 0, shadow).
 			ClipInset(0, 0, 0, 0, 10)

@@ -247,8 +247,12 @@ func (a *App) mainWindow(c *ui.Context) {
 	}
 }
 
-// leftSlideDuration is how long the left column takes to hide or show.
-const leftSlideDuration = 180 * time.Millisecond
+// leftSlideDuration is how long the left column takes to hide or show,
+// and bottomSlideDuration the bottom panel, a little slower above it.
+const (
+	leftSlideDuration   = 180 * time.Millisecond
+	bottomSlideDuration = 280 * time.Millisecond
+)
 
 // leftSlide is mainWindow while the left column slides to its state: the
 // split's width goes from the column's to none, or back, and the column
@@ -292,6 +296,43 @@ func (a *App) leftSlide(c *ui.Context) {
 	})
 }
 
+// bottomSlideArea is centerArea while the bottom panel slides between its
+// page and its row of tabs: the terminal takes the room the panel leaves,
+// and the panel's card fades into the row as it goes.
+func (a *App) bottomSlideArea(c *ui.Context) {
+	tabs := a.bottomTabs()
+	room := max(a.mainH-a.tabsSlide, 0)
+	expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
+	h := a.bottomSlide
+	p := float32(0)
+	if expanded > panelRowHeight {
+		p = (h - panelRowHeight) / (expanded - panelRowHeight)
+	}
+	p = max(0, min(p, 1))
+	ui.Column(c).Fill().Children(func() {
+		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCardFixed(c, a.termSlideTo) })
+		// The split's line, clear at rest, between the two.
+		ui.Box(c).Height(1).FillWidth()
+		ui.Column(c).Height(h).FillWidth().Clip().Children(func() {
+			shadow := ui.RGBA(0, 0, 0, 0.08*p)
+			if theme.Dark {
+				shadow = ui.RGBA(0, 0, 0, 0.35*p)
+			}
+			ui.Column(c).Fill().PaddingY(4*p).Radius(10*p).Background(theme.Surface.Alpha(p)).
+				Shadow(0, 1, 4, 0, shadow).
+				ClipInset(0, 0, 0, 0, 10*p).Children(func() {
+				a.panelTabRow(c, tabs, &a.bottomTab, a.bottomHidden)
+				if a.bottomTab >= 0 && a.bottomTab < len(tabs) {
+					tabs[a.bottomTab].page(c)
+				}
+			})
+		})
+	})
+	if (a.bottomHidden && h <= panelRowHeight+0.5) || (!a.bottomHidden && h >= expanded-0.5) {
+		a.bottomAnimating = false
+	}
+}
+
 // centerAndRight is the terminal with the place under it, and the right
 // column beside it when it has a block.
 func (a *App) centerAndRight(c *ui.Context, m *mainLayout) {
@@ -328,6 +369,8 @@ func (a *App) centerArea(c *ui.Context, m *mainLayout) {
 			a.bottomPanel(c, &a.bottomTab)
 		case m.hiddenStrip:
 			a.hiddenRightMainArea(c)
+		case m.panelUnder && a.bottomAnimating:
+			a.bottomSlideArea(c)
 		case m.panelUnder && m.panelHidden:
 			a.collapsedMainArea(c)
 		case m.panelUnder:

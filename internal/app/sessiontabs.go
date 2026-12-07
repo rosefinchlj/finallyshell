@@ -12,8 +12,8 @@ const sessionTabsHeight = 34
 
 // sessionTabsShown tells whether the row of the sessions' tabs shows: the
 // left column hides, or hides on the way, and a session is open.
-func (a *App) sessionTabsShown(m *mainLayout) bool {
-	if !a.leftHidden || !m.leftHidable {
+func (a *App) sessionTabsShown() bool {
+	if !a.leftHidden || !a.layout.inColumn(-1) {
 		return false
 	}
 	for _, s := range a.sessions {

@@ -354,14 +354,12 @@ func (a *App) centerArea(c *ui.Context, m *mainLayout) {
 	}
 	// The sessions' tabs take the left column's place above the content
 	// while it is hidden; the row grows and shrinks with the slide, so
-	// that it does not pop in when the column goes.
+	// that it does not pop in when the column goes. Its height is the
+	// probe's, which keeps across the frames the window's own structure
+	// changes with the slide (buildMain).
 	ui.Column(c).Fill().Children(func() {
 		tabs := ui.Column(c).Shrink(0).Clip()
-		target := float32(0)
-		if a.sessionTabsShown(m) {
-			target = sessionTabsHeight
-		}
-		h := tabs.AnimateTo("tabs-height", target, ui.Animation{Duration: leftSlideDuration})
+		h := a.tabsSlide
 		tabs.Height(h).Children(func() {
 			if h > 0 {
 				a.sessionTabs(c)

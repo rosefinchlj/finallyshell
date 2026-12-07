@@ -181,9 +181,12 @@ type mainWin struct {
 	leftHidden   bool
 	// leftAnimating is true while the column slides to its state, and
 	// leftFirst the frame the slide starts, which jumps to the other end
-	// before it goes (lefthide.go, layoutview.go).
+	// before it goes (lefthide.go, layoutview.go). tabsSlide is the height
+	// of the sessions' tabs row over the content, which grows and shrinks
+	// with the slide (sessiontabs.go).
 	leftAnimating bool
 	leftFirst     bool
+	tabsSlide     float32
 	// panelTabsScroll is how far the bottom panel's tabs are scrolled
 	// sideways, where they do not fit.
 	panelTabsScroll ui.ScrollState
@@ -434,12 +437,28 @@ func (a *App) buildMain(c *ui.Context) {
 	if a.titleBarOn {
 		ui.Column(c).Fill().Children(func() {
 			a.titleBar(c)
-			ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.mainWindow(c) })
+			a.mainArea(c)
 		})
 	} else {
-		a.mainWindow(c)
+		a.mainArea(c)
 	}
 	a.dialogs(c)
+}
+
+// mainArea is the main window under the probe that carries the sessions'
+// tabs row's height: an element of its own, in the part of the view that
+// does not change with the slide, so that the row keeps growing from
+// frame to frame while the window's own structure changes.
+func (a *App) mainArea(c *ui.Context) {
+	ui.Column(c).Fill().Children(func() {
+		probe := ui.Box(c)
+		target := float32(0)
+		if a.sessionTabsShown() {
+			target = sessionTabsHeight
+		}
+		a.tabsSlide = probe.AnimateTo("tabs-height", target, ui.Animation{Duration: leftSlideDuration})
+		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.mainWindow(c) })
+	})
 }
 
 // cycle selects the session d rows on, around the ends, over the panel

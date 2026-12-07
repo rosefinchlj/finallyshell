@@ -177,12 +177,18 @@ func TestLeftPanelSlide(t *testing.T) {
 	if got := pixel(tt, 60, 400, 1); got == termBg {
 		t.Errorf("the terminal took the width at once: %v", got)
 	}
+	if a.tabsSlide <= 0 || a.tabsSlide >= sessionTabsHeight {
+		t.Errorf("the tabs row %v DIPs in the middle of the slide", a.tabsSlide)
+	}
 	settleLeft(tt)
 	if a.leftAnimating || !a.leftHidden {
 		t.Fatalf("after the slide: animating %v, hidden %v", a.leftAnimating, a.leftHidden)
 	}
 	if got := pixel(tt, 60, 400, 1); got != termBg {
 		t.Errorf("the terminal did not take the width: %v, want %v", got, termBg)
+	}
+	if a.tabsSlide < sessionTabsHeight-0.5 {
+		t.Errorf("the tabs row %v DIPs, want %v", a.tabsSlide, sessionTabsHeight)
 	}
 	a.setLeftPanelHidden(false)
 	tt.Frame()

@@ -468,7 +468,9 @@ func (a *App) mainArea(c *ui.Context) {
 		a.tabsSlide = probe.AnimateTo("tabs-height", target, ui.Animation{Duration: leftSlideDuration})
 		bottom := ui.Box(c)
 		room := max(a.mainH-a.tabsSlide, 0)
-		expanded := room * (100 - a.terminalPct) / 100
+		// The split keeps a DIP for its divider: the panel's pane is the
+		// room less it.
+		expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
 		bTarget := expanded
 		if a.bottomHidden {
 			bTarget = panelRowHeight

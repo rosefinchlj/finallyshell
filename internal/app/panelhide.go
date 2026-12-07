@@ -71,6 +71,9 @@ func (a *App) collapsedMainArea(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Background(bg).Children(func() {
 		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCard(c) })
+		// The line the split keeps between the two, so that the terminal's
+		// room is the same as while the panel slides.
+		ui.Box(c).Height(1).FillWidth()
 		ui.Column(c).Height(panelRowHeight).FillWidth().Children(func() {
 			a.panelTabRow(c, a.bottomTabs(), &a.bottomTab, true)
 		})

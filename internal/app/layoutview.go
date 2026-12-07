@@ -298,7 +298,7 @@ func (a *App) leftSlide(c *ui.Context) {
 func (a *App) bottomSlideArea(c *ui.Context) {
 	tabs := a.bottomTabs()
 	room := max(a.mainH-a.tabsSlide, 0)
-	expanded := room * (100 - a.terminalPct) / 100
+	expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
 	h := a.bottomSlide
 	p := float32(0)
 	if expanded > panelRowHeight {
@@ -307,6 +307,8 @@ func (a *App) bottomSlideArea(c *ui.Context) {
 	p = max(0, min(p, 1))
 	ui.Column(c).Fill().Children(func() {
 		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCard(c) })
+		// The split's line, clear at rest, between the two.
+		ui.Box(c).Height(1).FillWidth()
 		ui.Column(c).Height(h).FillWidth().Clip().Children(func() {
 			shadow := ui.RGBA(0, 0, 0, 0.08*p)
 			if theme.Dark {

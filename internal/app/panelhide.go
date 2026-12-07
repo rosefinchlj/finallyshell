@@ -64,35 +64,32 @@ func (a *App) openBottomTab(tab int) {
 
 // panelTabRow is the bottom panel's row of tabs, on the tab *tab, with
 // its buttons at the right end: over the panel's page, or, collapsed,
-// alone under the terminal, where it shows no tab as chosen and a click
-// on one opens the panel on it. Under the terminal it has the button
-// that collapses and opens the panel, and the context menu
-// (bottomPanelMenu); a maximized panel's and a panel window's have
-// neither.
+// alone under the terminal, where a click on a tab opens the panel on
+// it. Under the terminal it has the button that collapses and opens the
+// panel, and the context menu (bottomPanelMenu); a maximized panel's and
+// a panel window's have neither.
 func (a *App) panelTabRow(c *ui.Context, tabs []bottomTab, tab *int, collapsed bool) {
 	a.panelTabRowAt(c, tabs, tab, collapsed, false)
 }
 
-// panelTabRowAt is panelTabRow, collapsed at the top of the right column
-// with onTop, its line below it rather than above.
+// panelTabRowAt is panelTabRow with onTop for the row at the top of the
+// right column, above the other block while the panel is hidden: its
+// line, below it, shows then, where a collapsed row at a column's bottom
+// has none.
 func (a *App) panelTabRowAt(c *ui.Context, tabs []bottomTab, tab *int, collapsed, onTop bool) {
 	underTerminal := a.drawing == nil && !a.panelMaximized()
 	scroll := &a.panelTabsScroll
 	if a.drawing != nil {
 		scroll = &a.drawing.panelScroll
 	}
-	row := ui.Row(c).PaddingX(6).AlignItems(ui.Center).BorderColor(colors.line)
-	if collapsed && !onTop {
-		// The content above ends in its own edge: no line between it and
-		// the collapsed row, which is the panel's only visible part.
-		row.BorderColor(ui.Transparent).BorderWidth(1, 0, 0, 0)
-	} else {
-		// Over the material the line, which is the theme's gray, shows as
-		// a white stripe on the window's color: draw none.
-		if micaOn(c) {
-			row.BorderColor(ui.Transparent)
-		}
-		row.BorderWidth(0, 0, 1, 0)
+	// The line goes below the row in every state, so that the tabs keep
+	// their place as the panel slides; the collapsed row, the panel's only
+	// visible part, has none, as the content above ends in its own edge.
+	// Over the material the line, which is the theme's gray, shows as a
+	// white stripe on the window's color: draw none.
+	row := ui.Row(c).PaddingX(6).AlignItems(ui.Center).BorderColor(colors.line).BorderWidth(0, 0, 1, 0)
+	if micaOn(c) || (collapsed && !onTop) {
+		row.BorderColor(ui.Transparent)
 	}
 	if underTerminal {
 		row.ContextMenu(a.bottomPanelMenu)
@@ -107,11 +104,7 @@ func (a *App) panelTabRowAt(c *ui.Context, tabs []bottomTab, tab *int, collapsed
 		// scrolls them too (tabsWheel).
 		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Scrollbars(false).
 			TrackScroll(scroll).HandleInput(func(ev ui.InputEvent) bool { return tabsWheel(scroll, ev) }).Children(func() {
-			if collapsed {
-				a.collapsedTabs(c, labels, tab)
-			} else {
-				ui.Tabs(c, tab, labels...)
-			}
+			a.panelTabs(c, labels, tab, collapsed)
 		})
 		if underTerminal {
 			a.bottomPanelButton(c)
@@ -120,28 +113,54 @@ func (a *App) panelTabRowAt(c *ui.Context, tabs []bottomTab, tab *int, collapsed
 	})
 }
 
-// collapsedTabs are the tabs of the collapsed bottom panel: ui.Tabs's
-// look with none chosen, as no page shows, and a click on one, the tab
-// of *tab's included, which ui.Tabs would not report, opens the panel on
-// it.
-func (a *App) collapsedTabs(c *ui.Context, labels []string, tab *int) {
+// panelTabs are the bottom panel's tabs, drawn the same while the panel
+// is open, sliding or collapsed: the chosen tab is lit and underlined as
+// ui.Tabs draws it, so that the row keeps its height and its labels in
+// place as the panel comes and goes. A click on any tab opens the
+// collapsed panel on it, the tab already chosen too, which ui.Tabs would
+// not report.
+func (a *App) panelTabs(c *ui.Context, labels []string, tab *int, collapsed bool) {
 	t := c.Theme()
 	chosen := *tab
+	accent := t.Accent
+	if !c.WindowActive() && t.InactiveAccent != ui.Transparent {
+		accent = t.InactiveAccent
+	}
+	opened := false
 	tabs := ui.TabsBase(c, &chosen, len(labels))
 	tabs.List.Gap(t.Space(1)).Children(func() {
 		for i, label := range labels {
-			el := tabs.Tab(i).Padding(t.Space(2), t.Space(3)).FocusRing(false).TextColor(t.TextMuted)
-			if el.Hovered() {
+			el := tabs.Tab(i).Padding(t.Space(2), t.Space(3)).FocusRing(false)
+			on := i == chosen
+			el.TextColor(t.TextMuted)
+			if on {
+				el.TextColor(t.Text).FontWeight(600)
+			} else if el.Hovered() {
 				el.TextColor(t.Text)
 			}
+			el.DrawOver(func(p *ui.Painter, r ui.Rect) {
+				if on {
+					in, h := t.Space(1.5), t.Space(0.5)
+					p.Fill(ui.Rect{X: r.X + in, Y: r.Y + r.H - h, W: r.W - 2*in, H: h}, accent, h/2)
+				}
+				if el.FocusVisible() {
+					p.FocusRing(r, [4]float32{t.Radius, t.Radius, t.Radius, t.Radius})
+				}
+			})
 			el.Children(func() { ui.Text(c, label).SingleLine() })
 			if el.Clicked() {
-				chosen = i
+				opened = true
 			}
 		}
 	})
 	if chosen != *tab || tabs.List.Changed() {
 		*tab = chosen
+		opened = true
+	}
+	// Only the collapsed row opens the panel: over the panel's page the
+	// tabs just choose it, and a maximized panel's row and a panel
+	// window's leave the setting alone.
+	if opened && collapsed {
 		a.setBottomPanelHidden(false)
 	}
 }

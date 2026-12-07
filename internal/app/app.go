@@ -192,6 +192,10 @@ type mainWin struct {
 	// (panelhide.go, layoutview.go).
 	bottomAnimating bool
 	bottomSlide     float32
+	// lastTermID is the session whose terminal the window showed last, 0
+	// for none: the terminal of another fades in as it is switched to
+	// (terminal.go).
+	lastTermID int64
 	// panelTabsScroll is how far the bottom panel's tabs are scrolled
 	// sideways, where they do not fit.
 	panelTabsScroll ui.ScrollState

@@ -56,17 +56,26 @@ func (a *App) terminalArea(c *ui.Context) {
 		}
 		if s.term() != nil {
 			// The terminal comes in after the wait: down a little and
-			// transparent, then up and opaque, as a page opening. A
-			// terminal built at once, as a test sets it, shows as it is.
+			// transparent, then up and opaque, as a page opening; another
+			// session's fades in as the tab is chosen. A terminal built at
+			// once, as a test sets it, shows as it is.
 			comeIn := !s.termIn && s.termSeen
+			switchIn := s.termIn && a.lastTermID != 0 && a.lastTermID != s.ID
 			s.termIn = true
+			a.lastTermID = s.ID
 			pose := ui.Pose{}
-			if comeIn {
+			d := 160 * time.Millisecond
+			switch {
+			case comeIn:
 				pose = ui.Pose{Y: 6, Fade: 1}
+				c.Invalidate()
+			case switchIn:
+				pose = ui.Pose{Fade: 1}
+				d = 100 * time.Millisecond
 				c.Invalidate()
 			}
 			pane := ui.Box(c).Fill().Children(func() { a.paneArea(c, s) })
-			pane.AnimatePose(pose, ui.Animation{Duration: 160 * time.Millisecond})
+			pane.AnimatePose(pose, ui.Animation{Duration: d})
 			if a.commandBarOn() && !a.cardBackdrop {
 				a.commandBar(c, s)
 			}

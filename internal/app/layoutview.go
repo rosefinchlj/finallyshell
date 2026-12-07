@@ -296,38 +296,34 @@ func (a *App) leftSlide(c *ui.Context) {
 	})
 }
 
-// bottomSlideArea is centerArea while the bottom panel slides between its
-// page and its row of tabs: the terminal takes the room the panel leaves,
-// and the panel's card fades into the row as it goes.
-func (a *App) bottomSlideArea(c *ui.Context) {
-	tabs := a.bottomTabs()
+// panelUnderArea is centerArea with the bottom panel under the terminal:
+// one split, whose size slides to the panel's row or back, so that the
+// terminal, the panel and their elements stay the same as it settles.
+func (a *App) panelUnderArea(c *ui.Context, m *mainLayout) {
 	room := max(a.mainH-a.tabsSlide, 0)
-	expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
 	h := a.bottomSlide
-	p := float32(0)
-	if expanded > panelRowHeight {
-		p = (h - panelRowHeight) / (expanded - panelRowHeight)
+	pct := float32(100)
+	if room > 1 {
+		pct = 100 - h/(room-1)*100
 	}
-	p = max(0, min(p, 1))
-	ui.Column(c).Fill().Children(func() {
-		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCardFixed(c, a.termSlideTo) })
-		// The split's line, clear at rest, between the two.
-		ui.Box(c).Height(1).FillWidth()
-		ui.Column(c).Height(h).FillWidth().Clip().Children(func() {
-			shadow := ui.RGBA(0, 0, 0, 0.08*p)
-			if theme.Dark {
-				shadow = ui.RGBA(0, 0, 0, 0.35*p)
-			}
-			ui.Column(c).Fill().PaddingY(4*p).Radius(10*p).Background(theme.Surface.Alpha(p)).
-				Shadow(0, 1, 4, 0, shadow).
-				ClipInset(0, 0, 0, 0, 10*p).Children(func() {
-				a.panelTabRow(c, tabs, &a.bottomTab, a.bottomHidden)
-				if a.bottomTab >= 0 && a.bottomTab < len(tabs) {
-					tabs[a.bottomTab].page(c)
-				}
-			})
-		})
+	pct = max(0, min(pct, 100))
+	term := func() {
+		ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.terminalCard(c) })
+	}
+	// No line between the terminal and the panel at rest: the divider
+	// shows in the accent while the pointer is on it or it is dragged.
+	st := *theme
+	st.Border = ui.Transparent
+	ui.Themed(c, &st).Background(ui.Transparent).Fill().Children(func() {
+		split := ui.SplitVerticalPercent(c, &pct, term, func() {
+			ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.bottomPanelAt(c, &a.bottomTab, a.panelP) })
+		}).SplitReset(defaultTerminalPct).Fill()
+		a.splitMoved(c, split, &pct, terminalLimits)
 	})
+	if !a.bottomAnimating && !a.bottomHidden && pct != m.termPct {
+		a.terminalPct = pct
+	}
+	expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
 	if (a.bottomHidden && h <= panelRowHeight+0.5) || (!a.bottomHidden && h >= expanded-0.5) {
 		a.bottomAnimating = false
 	}
@@ -369,28 +365,8 @@ func (a *App) centerArea(c *ui.Context, m *mainLayout) {
 			a.bottomPanel(c, &a.bottomTab)
 		case m.hiddenStrip:
 			a.hiddenRightMainArea(c)
-		case m.panelUnder && a.bottomAnimating:
-			a.bottomSlideArea(c)
-		case m.panelUnder && m.panelHidden:
-			a.collapsedMainArea(c)
 		case m.panelUnder:
-			pct := m.termPct
-			// No line between the terminal and the panel at rest: the
-			// divider shows in the accent while the pointer is on it or it
-			// is dragged. The panes keep the app's theme.
-			st := *theme
-			st.Border = ui.Transparent
-			ui.Themed(c, &st).Background(ui.Transparent).Fill().Children(func() {
-				split := ui.SplitVerticalPercent(c, &pct, func() {
-					ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.terminalCard(c) })
-				}, func() {
-					ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.bottomPanel(c, &a.bottomTab) })
-				}).SplitReset(defaultTerminalPct).Fill()
-				a.splitMoved(c, split, &pct, terminalLimits)
-			})
-			if pct != m.termPct {
-				a.terminalPct = pct
-			}
+			a.panelUnderArea(c, m)
 		default:
 			a.terminalCard(c)
 		}

@@ -192,13 +192,9 @@ type mainWin struct {
 	// (panelhide.go, layoutview.go).
 	bottomAnimating bool
 	bottomSlide     float32
-	// termAreaExpanded and termAreaCollapsed are the terminal area's
-	// heights with the panel open and collapsed, as last drawn, and
-	// termSlideTo the height the slide keeps the terminal at
-	// (panelhide.go, terminal.go).
-	termAreaExpanded  float32
-	termAreaCollapsed float32
-	termSlideTo       float32
+	// panelP is how much of the panel's card shows, 0 at its row and 1
+	// open: the card fades into the row as it collapses (panelhide.go).
+	panelP float32
 	// lastTermID is the session whose terminal the window showed last, 0
 	// for none: the terminal of another fades in as it is switched to
 	// (terminal.go).
@@ -474,7 +470,10 @@ func (a *App) mainArea(c *ui.Context) {
 		}
 		a.tabsSlide = probe.AnimateTo("tabs-height", target, ui.Animation{Duration: leftSlideDuration})
 		bottom := ui.Box(c)
-		room := max(a.mainH-a.tabsSlide, 0)
+		// The main window's size, before mainWindow has it: the view's,
+		// less the title bar and the sessions' row.
+		_, viewH := c.Size()
+		room := max(viewH-a.titleBarHeight(c)-a.tabsSlide, 0)
 		// The split keeps a DIP for its divider: the panel's pane is the
 		// room less it.
 		expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
@@ -488,6 +487,16 @@ func (a *App) mainArea(c *ui.Context) {
 			// Between slides the height is the layout's, however it
 			// changed: a drag, a resize, the first frame.
 			a.bottomSlide = bottom.Jump("bottom-height", bTarget)
+		}
+		style := ui.Box(c)
+		pTarget := float32(1)
+		if a.bottomHidden {
+			pTarget = 0
+		}
+		if a.bottomAnimating {
+			a.panelP = style.AnimateTo("panel-p", pTarget, ui.Animation{Duration: bottomSlideDuration})
+		} else {
+			a.panelP = style.Jump("panel-p", pTarget)
 		}
 		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.mainWindow(c) })
 	})
@@ -545,26 +554,31 @@ func (a *App) bottomTabs() []bottomTab {
 // bottomPanel is the files of the active session, the transfers, and
 // the session's other tabs, on the tab *tab: a.bottomTab in the main
 // window, a panel window's own in it.
-func (a *App) bottomPanel(c *ui.Context, tab *int) {
+func (a *App) bottomPanel(c *ui.Context, tab *int) { a.bottomPanelAt(c, tab, 1) }
+
+// bottomPanelAt is bottomPanel with the card p of the way open, 1 open and
+// 0 its row alone: the card's padding, corners, face and shadow fade out as
+// it collapses, leaving the row.
+func (a *App) bottomPanelAt(c *ui.Context, tab *int, p float32) {
 	tabs := a.bottomTabs()
 	shadow := ui.RGBA(0, 0, 0, 0.08)
 	if theme.Dark {
 		shadow = ui.RGBA(0, 0, 0, 0.35)
 	}
-	ui.Column(c).Fill().PaddingY(4).Children(func() {
+	ui.Column(c).Fill().PaddingY(4 * p).Children(func() {
 		// A shadow rather than a border, which would take the width the
 		// commands' names need.
-		card := ui.Column(c).Fill().Radius(10).Background(theme.Surface).
-			Shadow(0, 1, 4, 0, shadow).
-			ClipInset(0, 0, 0, 0, 10)
+		card := ui.Column(c).Fill().Radius(10*p).Background(theme.Surface.Alpha(p)).
+			Shadow(0, 1, 4, 0, shadow.Alpha(p)).
+			ClipInset(0, 0, 0, 0, 10*p)
 		// The page comes in as another tab is chosen, not as the panel
 		// first shows.
 		last := ui.Local(card, "bottom-tab", func() int { return -1 })
 		fade := *last >= 0 && *last != *tab
 		*last = *tab
 		card.Children(func() {
-			a.panelTabRow(c, tabs, tab, false)
-			if *tab >= 0 && *tab < len(tabs) {
+			a.panelTabRow(c, tabs, tab, a.bottomHidden && p < 1)
+			if p > 0 && *tab >= 0 && *tab < len(tabs) {
 				page := ui.Box(c.Key(*tab)).Fill()
 				if fade {
 					page.Transition(ui.ElementTransition{

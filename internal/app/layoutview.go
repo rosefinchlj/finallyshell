@@ -306,7 +306,7 @@ func (a *App) bottomSlideArea(c *ui.Context) {
 	}
 	p = max(0, min(p, 1))
 	ui.Column(c).Fill().Children(func() {
-		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCard(c) })
+		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCardFixed(c, a.termSlideTo) })
 		// The split's line, clear at rest, between the two.
 		ui.Box(c).Height(1).FillWidth()
 		ui.Column(c).Height(h).FillWidth().Clip().Children(func() {

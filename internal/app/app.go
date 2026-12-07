@@ -192,6 +192,13 @@ type mainWin struct {
 	// (panelhide.go, layoutview.go).
 	bottomAnimating bool
 	bottomSlide     float32
+	// termAreaExpanded and termAreaCollapsed are the terminal area's
+	// heights with the panel open and collapsed, as last drawn, and
+	// termSlideTo the height the slide keeps the terminal at
+	// (panelhide.go, terminal.go).
+	termAreaExpanded  float32
+	termAreaCollapsed float32
+	termSlideTo       float32
 	// lastTermID is the session whose terminal the window showed last, 0
 	// for none: the terminal of another fades in as it is switched to
 	// (terminal.go).

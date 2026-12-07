@@ -24,9 +24,54 @@ func (a *App) terminalCard(c *ui.Context) {
 			a.cardBackdrop = true
 			card.Children(func() { a.terminalArea(c) })
 			a.cardBackdrop = false
+			a.recordTerminalArea(card)
 		})
 		// The command bar is under the card, not in it, so that its
 		// corners show the window's background.
+		if a.commandBarOn() {
+			a.commandBar(c, s)
+		}
+	})
+}
+
+// recordTerminalArea keeps the terminal area's height with the panel as
+// it is, when the panel is not sliding: the slide keeps the terminal at
+// the height it will have when the panel settles, so that its grid does
+// not resize with each frame.
+func (a *App) recordTerminalArea(card ui.Element) {
+	if a.bottomAnimating || a.layout[blockPanel] != slotUnderTerminal || a.panelMaximized() || a.panelRowOf(a.current()) != nil {
+		return
+	}
+	h := card.Bounds().H
+	if h <= 0 {
+		return
+	}
+	if a.bottomHidden {
+		a.termAreaCollapsed = h
+	} else {
+		a.termAreaExpanded = h
+	}
+}
+
+// terminalCardFixed is terminalCard while the bottom panel slides: the
+// card keeps the height it is drawn at, but the terminal itself is as high
+// as it will be when the panel settles (h), so its grid does not resize
+// frame by frame with the slide.
+func (a *App) terminalCardFixed(c *ui.Context, h float32) {
+	s := a.current()
+	if s == nil || s.isNewTab() || s.term() == nil {
+		a.terminalCard(c)
+		return
+	}
+	ui.Column(c).Fill().Padding(4).Children(func() {
+		ui.Column(c).Grow(1).MinHeight(0).Children(func() {
+			card := a.terminalBackdrop(c, 10).Fill().ClipInset(0, 0, 0, 0, 10)
+			a.cardBackdrop = true
+			card.Children(func() {
+				ui.Column(c).Height(max(h, 0)).FillWidth().MinHeight(0).Children(func() { a.terminalArea(c) })
+			})
+			a.cardBackdrop = false
+		})
 		if a.commandBarOn() {
 			a.commandBar(c, s)
 		}

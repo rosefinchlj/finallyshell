@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"finallyshell/internal/config"
 
 	"github.com/egoist/mygo/ui"
@@ -92,7 +94,11 @@ type mainLayout struct {
 
 // layoutNow works out the frame's layout in a window w by h DIPs: 0 by 0
 // for the sizes kept, unfitted.
-func (a *App) layoutNow(w, h float32) mainLayout {
+func (a *App) layoutNow(w, h float32) mainLayout { return a.layoutNowWith(w, h, false) }
+
+// layoutNowWith is layoutNow, with the left column drawn even while it
+// hides (keepLeft), which the slide needs to draw it as it goes.
+func (a *App) layoutNowWith(w, h float32, keepLeft bool) mainLayout {
 	l := a.layout
 	var m mainLayout
 	m.panelMax = a.panelMaximized()
@@ -100,7 +106,7 @@ func (a *App) layoutNow(w, h float32) mainLayout {
 	m.panelHidden = a.bottomHidden && !m.panelGone
 	// A hidden left column is one no block shows in: the terminal takes
 	// its width, and a strip shows how to bring it back.
-	m.leftHidden = a.leftHidden && l.inColumn(-1)
+	m.leftHidden = a.leftHidden && !keepLeft && l.inColumn(-1)
 	take := func(s config.Slot) (block, bool) {
 		b, ok := l.at(s)
 		if ok && b == blockPanel && m.panelGone {
@@ -211,6 +217,10 @@ func (a *App) mainWindow(c *ui.Context) {
 	// The title bar the view draws takes the top of the window.
 	a.mainH -= a.titleBarHeight(c)
 	a.widenRightColumn(c)
+	if a.leftAnimating {
+		a.leftSlide(c)
+		return
+	}
 	m := a.layoutNow(a.mainW, a.mainH)
 	withRight := func() { a.centerAndRight(c, &m) }
 	if !m.hasLT && !m.hasLB {
@@ -233,6 +243,51 @@ func (a *App) mainWindow(c *ui.Context) {
 	if w != m.leftW {
 		a.sideWidth = w
 	}
+}
+
+// leftSlideDuration is how long the left column takes to hide or show.
+const leftSlideDuration = 180 * time.Millisecond
+
+// leftSlide is mainWindow while the left column slides to its state: the
+// split's width goes from the column's to none, or back, and the column
+// keeps its width under the clip, so that the terminal slides over it
+// rather than squeezing it.
+func (a *App) leftSlide(c *ui.Context) {
+	m := a.layoutNowWith(a.mainW, a.mainH, true)
+	withRight := func() { a.centerAndRight(c, &m) }
+	ui.Column(c).Fill().Children(func() {
+		probe := ui.Box(c) // it draws nothing: it carries the slide's width
+		start := m.leftW
+		if !a.leftHidden {
+			start = 0
+		}
+		if a.leftFirst {
+			probe.Jump("left-width", start)
+			a.leftFirst = false
+		}
+		target := m.leftW
+		if a.leftHidden {
+			target = 0
+		}
+		w := probe.AnimateTo("left-width", target, ui.Animation{Duration: leftSlideDuration})
+		leftBg := colors.sidebar
+		if micaOn(c) {
+			leftBg = ui.Transparent
+		}
+		// A Row rather than the split: a split keeps its first pane at
+		// least a grip wide, and the column slides to none.
+		ui.Row(c).Fill().Children(func() {
+			ui.Box(c).Width(w).FillHeight().Clip().Children(func() {
+				ui.Column(c).Width(m.leftW).FillHeight().Background(leftBg).Children(func() {
+					a.columnBlocks(c, m.leftTop, m.leftBottom, m.hasLT, m.hasLB, &a.monitorPct, m.leftPct, defaultMonitorPct, m.leftLimits, false)
+				})
+			})
+			ui.Box(c).Grow(1).MinWidth(0).FillHeight().Children(withRight)
+		})
+		if (a.leftHidden && w <= 0.5) || (!a.leftHidden && w >= m.leftW-0.5) {
+			a.leftAnimating = false
+		}
+	})
 }
 
 // centerAndRight is the terminal with the place under it, and the right

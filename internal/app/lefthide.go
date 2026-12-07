@@ -8,12 +8,16 @@ package app
 // content (sessiontabs.go).
 
 // setLeftPanelHidden hides the left column, or shows it, and saves the
-// choice.
+// choice. The column slides to its state, in mainWindow.
 func (a *App) setLeftPanelHidden(hidden bool) {
 	if a.leftHidden == hidden {
 		return
 	}
 	a.leftHidden = hidden
+	if !a.leftAnimating {
+		// A toggle on the way keeps the slide going from where it is.
+		a.leftAnimating, a.leftFirst = true, true
+	}
 	a.saveLayout()
 	a.redraw()
 }

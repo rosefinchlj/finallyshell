@@ -3,6 +3,7 @@ package app
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/locales"
@@ -13,6 +14,12 @@ import (
 // The left column hides to a strip at the window's left edge, and the
 // terminal takes its width; the strip and the shortcut show it again, and
 // the choice is kept at the next start.
+// settleLeft finishes the left column's slide, which takes 180 ms.
+func settleLeft(tt *ui.Tester) {
+	tt.Advance(250 * time.Millisecond)
+	tt.Frame()
+}
+
 func TestLeftPanelHidden(t *testing.T) {
 	a, p, tt, _, _ := panelApp(t)
 	// The session fills its screen with a color of its own; the same
@@ -23,6 +30,7 @@ func TestLeftPanelHidden(t *testing.T) {
 	}
 	a.setLeftPanelHidden(true)
 	tt.Frame()
+	settleLeft(tt)
 	if !a.leftHidden || !config.LoadSettings().LeftPanelHidden {
 		t.Fatalf("hidden %v, saved %v", a.leftHidden, config.LoadSettings().LeftPanelHidden)
 	}
@@ -44,6 +52,7 @@ func TestLeftPanelHidden(t *testing.T) {
 	k := a.shortcut(scToggleLeftPanel)
 	tt.Key(k.Mods, k.Key)
 	tt.Frame()
+	settleLeft(tt)
 	if a.leftHidden || config.LoadSettings().LeftPanelHidden {
 		t.Errorf("shown %v, saved %v", a.leftHidden, config.LoadSettings().LeftPanelHidden)
 	}
@@ -108,6 +117,7 @@ func TestLeftPanelHiddenClosesTab(t *testing.T) {
 	a, _, tt, web, _ := panelApp(t)
 	a.setLeftPanelHidden(true)
 	tt.Frame()
+	settleLeft(tt)
 	if err := tt.Click(locales.CloseSession()); err != nil {
 		t.Fatal(err)
 	}
@@ -126,6 +136,7 @@ func TestLeftPanelHiddenTabMenu(t *testing.T) {
 	a, _, tt, web, _ := panelApp(t)
 	a.setLeftPanelHidden(true)
 	tt.Frame()
+	settleLeft(tt)
 	r, ok := tt.AccessByRole(ui.RoleTab, web.label())
 	if !ok {
 		t.Fatalf("no tab for %s; texts %q", web.label(), tt.Texts())
@@ -149,5 +160,39 @@ func TestLeftPanelHiddenTabMenu(t *testing.T) {
 	tt.Frame()
 	if got := web.label(); got != "web-main" {
 		t.Errorf("the tab reads %q", got)
+	}
+}
+
+// Hiding and showing the column slides: it takes the 180 ms, not a frame.
+func TestLeftPanelSlide(t *testing.T) {
+	a, _, tt, _, _ := panelApp(t)
+	termBg := pixel(tt, 700, 400, 1)
+	a.setLeftPanelHidden(true)
+	tt.Frame()
+	tt.Advance(30 * time.Millisecond)
+	tt.Frame()
+	if !a.leftAnimating {
+		t.Fatal("the column hid in one frame")
+	}
+	if got := pixel(tt, 60, 400, 1); got == termBg {
+		t.Errorf("the terminal took the width at once: %v", got)
+	}
+	settleLeft(tt)
+	if a.leftAnimating || !a.leftHidden {
+		t.Fatalf("after the slide: animating %v, hidden %v", a.leftAnimating, a.leftHidden)
+	}
+	if got := pixel(tt, 60, 400, 1); got != termBg {
+		t.Errorf("the terminal did not take the width: %v, want %v", got, termBg)
+	}
+	a.setLeftPanelHidden(false)
+	tt.Frame()
+	tt.Advance(60 * time.Millisecond)
+	tt.Frame()
+	if !a.leftAnimating {
+		t.Fatal("the column showed in one frame")
+	}
+	settleLeft(tt)
+	if a.leftAnimating || a.leftHidden {
+		t.Fatalf("after the slide: animating %v, hidden %v", a.leftAnimating, a.leftHidden)
 	}
 }

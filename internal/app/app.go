@@ -179,6 +179,11 @@ type mainWin struct {
 	// leftHidden hides the column on the terminal's left (lefthide.go).
 	bottomHidden bool
 	leftHidden   bool
+	// leftAnimating is true while the column slides to its state, and
+	// leftFirst the frame the slide starts, which jumps to the other end
+	// before it goes (lefthide.go, layoutview.go).
+	leftAnimating bool
+	leftFirst     bool
 	// panelTabsScroll is how far the bottom panel's tabs are scrolled
 	// sideways, where they do not fit.
 	panelTabsScroll ui.ScrollState

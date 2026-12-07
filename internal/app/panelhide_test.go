@@ -273,3 +273,26 @@ func TestBottomPanelSlide(t *testing.T) {
 		t.Errorf("the panel's row back at %v, want %v", y, openY)
 	}
 }
+
+// A terminal size the split cannot show, as one saved at the very bottom
+// of another window, keeps the panel's row: the way back to the panel,
+// in a panel that would otherwise be a sliver.
+func TestBottomPanelWithAFullTerminalSize(t *testing.T) {
+	a, _, tt, _, _ := panelApp(t)
+	a.terminalPct = 100
+	tt.Frame()
+	if a.terminalPct >= 100 {
+		t.Errorf("terminal %v%% kept", a.terminalPct)
+	}
+	if y := panelTabsY(t, tt); y > 780 {
+		t.Errorf("the panel's row at %v, under the window", y)
+	}
+	if err := tt.Click(locales.HidePanel()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	settleBottom(tt)
+	if !a.bottomHidden {
+		t.Error("the row's button did not collapse the panel")
+	}
+}

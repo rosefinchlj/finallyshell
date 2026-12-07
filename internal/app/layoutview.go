@@ -299,7 +299,7 @@ func (a *App) leftSlide(c *ui.Context) {
 // panelUnderArea is centerArea with the bottom panel under the terminal:
 // one split, whose size slides to the panel's row or back, so that the
 // terminal, the panel and their elements stay the same as it settles.
-func (a *App) panelUnderArea(c *ui.Context, m *mainLayout) {
+func (a *App) panelUnderArea(c *ui.Context) {
 	room := max(a.mainH-a.tabsSlide, 0)
 	h := a.bottomSlide
 	pct := float32(100)
@@ -314,14 +314,23 @@ func (a *App) panelUnderArea(c *ui.Context, m *mainLayout) {
 	// shows in the accent while the pointer is on it or it is dragged.
 	st := *theme
 	st.Border = ui.Transparent
+	var moved bool
 	ui.Themed(c, &st).Background(ui.Transparent).Fill().Children(func() {
 		split := ui.SplitVerticalPercent(c, &pct, term, func() {
 			ui.Themed(c, theme).Background(ui.Transparent).Fill().Children(func() { a.bottomPanelAt(c, &a.bottomTab, a.panelP) })
 		}).SplitReset(defaultTerminalPct).Fill()
-		a.splitMoved(c, split, &pct, terminalLimits)
+		moved = a.splitMoved(c, split, &pct, terminalLimits)
 	})
-	if !a.bottomAnimating && !a.bottomHidden && pct != m.termPct {
-		a.terminalPct = pct
+	if !a.bottomAnimating && !a.bottomHidden {
+		switch {
+		case moved:
+			a.terminalPct = pct
+		case room > terminalLimits.first+terminalLimits.second && a.terminalPct >= 100:
+			// A size no split shows, as one a window too small wrote,
+			// comes back to the split's least: the file keeps the size
+			// the window shows.
+			a.terminalPct = pct
+		}
 	}
 	expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
 	if (a.bottomHidden && h <= panelRowHeight+0.5) || (!a.bottomHidden && h >= expanded-0.5) {
@@ -366,7 +375,7 @@ func (a *App) centerArea(c *ui.Context, m *mainLayout) {
 		case m.hiddenStrip:
 			a.hiddenRightMainArea(c)
 		case m.panelUnder:
-			a.panelUnderArea(c, m)
+			a.panelUnderArea(c)
 		default:
 			a.terminalCard(c)
 		}

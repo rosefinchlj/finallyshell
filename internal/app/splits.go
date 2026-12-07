@@ -93,15 +93,17 @@ func (a *App) restoreLayout() {
 }
 
 // splitMoved keeps the panes of split at least l's sizes when the user
-// moved its divider, and saves the sizes once it rests. Only a move is
-// clamped: a window too small for the size the user chose leaves it to
-// MyGo, which gives the size back when there is room again.
-func (a *App) splitMoved(c *ui.Context, split ui.Element, size *float32, l splitLimits) {
+// moved its divider, and saves the sizes once it rests, reporting the
+// move. Only a move is clamped: a window too small for the size the user
+// chose leaves it to MyGo, which gives the size back when there is room
+// again.
+func (a *App) splitMoved(c *ui.Context, split ui.Element, size *float32, l splitLimits) bool {
 	if !clampSplit(split, size, l) {
-		return
+		return false
 	}
 	a.layoutDirty, a.layoutAt = true, c.Now()
 	c.After(layoutSaveDelay)
+	return true
 }
 
 // clampSplit keeps the panes of split at least l's sizes when the user

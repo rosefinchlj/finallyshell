@@ -476,7 +476,14 @@ func (a *App) mainArea(c *ui.Context) {
 		room := max(viewH-a.titleBarHeight(c)-a.tabsSlide, 0)
 		// The split keeps a DIP for its divider: the panel's pane is the
 		// room less it.
-		expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
+		pct := a.terminalPct
+		if !a.bottomHidden {
+			// A size the split cannot show, as one saved at the very
+			// bottom of another window, would take the panel's row away
+			// with it: keep the row that opens the panel again.
+			pct = fitPercent(pct, room, terminalLimits)
+		}
+		expanded := max(max(room-1, 0)*(100-pct)/100, panelRowHeight)
 		bTarget := expanded
 		if a.bottomHidden {
 			bTarget = panelRowHeight

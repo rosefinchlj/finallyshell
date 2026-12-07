@@ -187,18 +187,6 @@ type mainWin struct {
 	leftAnimating bool
 	leftFirst     bool
 	tabsSlide     float32
-	// bottomAnimating is true while the bottom panel slides between its
-	// page and its row of tabs, and bottomSlide the height it is drawn at
-	// (panelhide.go, layoutview.go).
-	bottomAnimating bool
-	bottomSlide     float32
-	// termAreaExpanded and termAreaCollapsed are the terminal area's
-	// heights with the panel open and collapsed, as last drawn, and
-	// termSlideTo the height the slide keeps the terminal at
-	// (panelhide.go, terminal.go).
-	termAreaExpanded  float32
-	termAreaCollapsed float32
-	termSlideTo       float32
 	// lastTermID is the session whose terminal the window showed last, 0
 	// for none: the terminal of another fades in as it is switched to
 	// (terminal.go).
@@ -473,22 +461,6 @@ func (a *App) mainArea(c *ui.Context) {
 			target = sessionTabsHeight
 		}
 		a.tabsSlide = probe.AnimateTo("tabs-height", target, ui.Animation{Duration: leftSlideDuration})
-		bottom := ui.Box(c)
-		room := max(a.mainH-a.tabsSlide, 0)
-		// The split keeps a DIP for its divider: the panel's pane is the
-		// room less it.
-		expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
-		bTarget := expanded
-		if a.bottomHidden {
-			bTarget = panelRowHeight
-		}
-		if a.bottomAnimating {
-			a.bottomSlide = bottom.AnimateTo("bottom-height", bTarget, ui.Animation{Duration: leftSlideDuration})
-		} else {
-			// Between slides the height is the layout's, however it
-			// changed: a drag, a resize, the first frame.
-			a.bottomSlide = bottom.Jump("bottom-height", bTarget)
-		}
 		ui.Column(c).Grow(1).MinHeight(0).Children(func() { a.mainWindow(c) })
 	})
 }

@@ -24,42 +24,13 @@ import (
 // itself and ignore it, as full screen, which shows the terminal alone,
 // does.
 
-// panelRowHeight is about the height of the panel's row of tabs, which it
-// collapses to: the slide's end, close to the row's own height.
-const panelRowHeight = 30
-
 // setBottomPanelHidden collapses the bottom panel, or opens it, and
-// saves the choice. Under the terminal it slides to its row, or from it;
-// elsewhere it goes at once.
+// saves the choice.
 func (a *App) setBottomPanelHidden(hidden bool) {
 	if a.bottomHidden == hidden {
 		return
 	}
-	prev := a.bottomHidden
 	a.bottomHidden = hidden
-	if a.layout[blockPanel] == slotUnderTerminal && !a.panelMaximized() && a.panelRowOf(a.current()) == nil {
-		// The terminal keeps the height it will have when the panel
-		// settles, so that its grid does not resize with each frame: the
-		// height it has now, more or less what the panel's room changes.
-		room := max(a.mainH-a.tabsSlide, 0)
-		expanded := max(room-1, 0) * (100 - a.terminalPct) / 100
-		delta := expanded - panelRowHeight
-		base := a.termAreaExpanded
-		if prev {
-			base = a.termAreaCollapsed
-		}
-		if a.bottomAnimating {
-			base = a.termSlideTo // a toggle on the way: from where it goes
-		}
-		if base > 0 {
-			target := base + delta
-			if !hidden {
-				target = base - delta
-			}
-			a.termSlideTo = max(target, 0)
-			a.bottomAnimating = true
-		}
-	}
 	a.saveLayout()
 }
 
@@ -92,12 +63,7 @@ func (a *App) collapsedMainArea(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Background(bg).Children(func() {
 		ui.Column(c).Grow(1).MinHeight(0).FillWidth().Children(func() { a.terminalCard(c) })
-		// The line the split keeps between the two, so that the terminal's
-		// room is the same as while the panel slides.
-		ui.Box(c).Height(1).FillWidth()
-		ui.Column(c).Height(panelRowHeight).FillWidth().Children(func() {
-			a.panelTabRow(c, a.bottomTabs(), &a.bottomTab, true)
-		})
+		a.panelTabRow(c, a.bottomTabs(), &a.bottomTab, true)
 	})
 }
 

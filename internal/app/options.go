@@ -2,6 +2,7 @@ package app
 
 import (
 	"slices"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/internal/widgets"
@@ -143,11 +144,17 @@ func (a *App) optionsPages(c *ui.Context) {
 	pages := make([]widgets.NavPage, len(optionPages))
 	for i, p := range optionPages {
 		pages[i] = widgets.NavPage{ID: p.id, Parent: p.parent, Title: p.title, View: func(c *ui.Context) {
-			if p.view == nil {
-				widgets.Muted(c, locales.OptionsComingLater())
-				return
-			}
-			p.view(a, c)
+			page := ui.Box(c.Key(p.id)).Fill().Transition(ui.ElementTransition{
+				Duration: 120 * time.Millisecond,
+				Enter:    &ui.Motion{Opacity: 0},
+			})
+			page.Children(func() {
+				if p.view == nil {
+					widgets.Muted(c, locales.OptionsComingLater())
+					return
+				}
+				p.view(a, c)
+			})
 		}}
 	}
 	ui.Column(c).Fill().Children(func() {

@@ -522,12 +522,25 @@ func (a *App) bottomPanel(c *ui.Context, tab *int) {
 	ui.Column(c).Fill().PaddingY(4).Children(func() {
 		// A shadow rather than a border, which would take the width the
 		// commands' names need.
-		ui.Column(c).Fill().Radius(10).Background(theme.Surface).
+		card := ui.Column(c).Fill().Radius(10).Background(theme.Surface).
 			Shadow(0, 1, 4, 0, shadow).
-			ClipInset(0, 0, 0, 0, 10).Children(func() {
+			ClipInset(0, 0, 0, 0, 10)
+		// The page comes in as another tab is chosen, not as the panel
+		// first shows.
+		last := ui.Local(card, "bottom-tab", func() int { return -1 })
+		fade := *last >= 0 && *last != *tab
+		*last = *tab
+		card.Children(func() {
 			a.panelTabRow(c, tabs, tab, false)
 			if *tab >= 0 && *tab < len(tabs) {
-				tabs[*tab].page(c)
+				page := ui.Box(c.Key(*tab)).Fill()
+				if fade {
+					page.Transition(ui.ElementTransition{
+						Duration: 120 * time.Millisecond,
+						Enter:    &ui.Motion{Opacity: 0},
+					})
+				}
+				page.Children(func() { tabs[*tab].page(c) })
 			}
 		})
 	})

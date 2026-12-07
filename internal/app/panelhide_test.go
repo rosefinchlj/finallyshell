@@ -3,6 +3,7 @@ package app
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"finallyshell/internal/config"
 	"finallyshell/locales"
@@ -25,6 +26,12 @@ func panelTabsY(t *testing.T, tt *ui.Tester) float32 {
 		t.Fatalf("no Files tab; texts %q", tt.Texts())
 	}
 	return r.Y
+}
+
+// settlePanel finishes the panel's coming in.
+func settlePanel(tt *ui.Tester) {
+	tt.Advance(250 * time.Millisecond)
+	tt.Frame()
 }
 
 // The button collapses the bottom panel to its tab row, and the terminal
@@ -73,6 +80,7 @@ func TestBottomPanelButton(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
+	settlePanel(tt)
 	if a.bottomHidden || config.LoadSettings().BottomPanelHidden || a.bottomTab != tabProcesses || a.terminalPct != pct {
 		t.Errorf("hidden %v, tab %d, terminal %v%% want %v%%", a.bottomHidden, a.bottomTab, a.terminalPct, pct)
 	}

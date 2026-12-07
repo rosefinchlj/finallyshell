@@ -531,16 +531,20 @@ func (a *App) bottomPanel(c *ui.Context, tab *int) {
 	ui.Column(c).Fill().PaddingY(4).Children(func() {
 		// A shadow rather than a border, which would take the width the
 		// commands' names need.
+		// The card comes up the last 16 DIPs as the panel opens: the
+		// height above it moves, so that the terminal's room does not
+		// change with it.
+		padProbe := ui.Box(c)
+		if a.panelEnter && a.drawing == nil && !a.panelMaximized() {
+			a.panelEnter = false
+			padProbe.Jump("panel-pad", 16)
+		}
+		if pad := padProbe.AnimateTo("panel-pad", 0, ui.Animation{Duration: 180 * time.Millisecond}); pad > 0 {
+			ui.Box(c).Height(pad).FillWidth()
+		}
 		card := ui.Column(c).Fill().Radius(10).Background(theme.Surface).
 			Shadow(0, 1, 4, 0, shadow).
 			ClipInset(0, 0, 0, 0, 10)
-		pose := ui.Pose{}
-		if a.panelEnter && a.drawing == nil && !a.panelMaximized() {
-			a.panelEnter = false
-			pose = ui.Pose{Y: 8, Fade: 1}
-			c.Invalidate()
-		}
-		card.AnimatePose(pose, ui.Animation{Duration: 150 * time.Millisecond})
 		// The page comes in as another tab is chosen, not as the panel
 		// first shows.
 		last := ui.Local(card, "bottom-tab", func() int { return -1 })

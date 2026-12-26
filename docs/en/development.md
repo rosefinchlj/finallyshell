@@ -180,8 +180,10 @@ then push main to the `production` branch.
    0.2.0, is one.
 2. Runs the same checks as pull requests (`.github/workflows/ci.yml`:
    gofmt, `go vet`, `go tool mygo vet`, `go test -race`).
-3. Builds for five platforms (`.github/workflows/build.yml`, which
-   [previews](#preview-builds) use too, unsigned): macOS arm64 and Intel
+3. Builds the platforms `build.yml` is asked for with `platforms` — this
+   fork's release builds Windows x86_64 alone, and previews, which do not
+   pass it, build the default Windows x86_64 too; `platforms: all` builds
+   all five (`.github/workflows/build.yml`): macOS arm64 and Intel
    x86_64 on a macOS runner (ad hoc signed, dmg); Linux x86_64, Linux
    arm64 and Windows x86_64 cross-compiled on a Linux runner (the
    Windows installer uses
@@ -222,8 +224,9 @@ then push main to the `production` branch.
    only what is missing. Any other error fails the build at once.
    `.github/scripts/build-with-retries-test.sh` tests the script against a
    fake `mygo`. One platform failing doesn't cancel the others
-   (`fail-fast: false`); nothing is published unless all five are built.
-4. Checks that the manifests of all five platforms are there, then tags
+   (`fail-fast: false`); nothing is published unless all the platforms
+   asked for are built.
+4. Checks that the manifest of each platform built is there, then tags
    `v<version>` and publishes a GitHub Release with the installers, the
    updates, `SHA256SUMS`, `LICENSE.txt` and `THIRD_PARTY_LICENSES.txt`.
    Its notes are the version's section
@@ -258,8 +261,8 @@ workflow).
    them.
 2. It runs the same checks as pull requests (`.github/workflows/ci.yml`),
    so a commit that fails them has no preview.
-3. It builds the five platforms with `.github/workflows/build.yml`, as a
-   release does, but without the secret key: `mygo build` makes no update
+3. It builds the platforms `.github/workflows/build.yml` builds by default
+   (Windows x86_64), as a release does, but without the secret key: `mygo build` makes no update
    files (it says "Not signing an update") and needs no section in
    `CHANGELOG.md`, and the job checks no manifests. The key stays out of
    a workflow that runs on every merge.

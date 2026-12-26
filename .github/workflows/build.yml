@@ -1,9 +1,9 @@
 name: build
 
-# Builds the app for the five platforms and uploads each platform's files
-# to publish as an artifact, build-<n>, for the calling workflow to
-# publish: release.yml (signed, with the updates) and preview.yml
-# (unsigned).
+# Builds the app for the platforms asked for — windows/amd64 unless the
+# caller says otherwise — and uploads each platform's files to publish as
+# an artifact, build-<n>, for the calling workflow to publish: release.yml
+# (signed, with the updates) and preview.yml (unsigned).
 on:
   workflow_call:
     inputs:
@@ -18,6 +18,13 @@ on:
         description: Sign the update and publish its manifests.
         required: true
         type: boolean
+      platforms:
+        # Comma-separated: windows/amd64, linux/amd64, linux/arm64,
+        # darwin/arm64, darwin/amd64; "all" builds the five.
+        description: The platforms to build.
+        required: false
+        type: string
+        default: windows/amd64
     secrets:
       MYGO_UPDATER_PRIVATE_KEY:
         required: false
@@ -26,31 +33,63 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          list="${PLATFORMS:-windows/amd64}"
+          if [ "$list" = all ]; then
+            list="darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64"
+          fi
+          entries=""
+          for p in $(echo "$list" | tr ',' ' '); do
+            case "$p" in
+            darwin/arm64)
+              # Signing (ad hoc) and the disk image need macOS.
+              os=macos-latest
+              ;;
+            darwin/amd64)
+              # Intel Macs, which cannot run an arm64 app at all (Rosetta
+              # translates x86_64 to arm64, never the reverse). The Intel
+              # runner builds it natively, and MyGo fetches
+              # libghostty-vt-darwin-amd64.dylib for it.
+              os=macos-15-intel
+              ;;
+            linux/arm64)
+              # Cross-built like windows/amd64: MyGo builds with
+              # CGO_ENABLED=0, so no arm64 C toolchain or runner is needed,
+              # and it fetches libghostty-vt-linux-arm64.so for it.
+              os=ubuntu-latest
+              ;;
+            linux/amd64|windows/amd64)
+              os=ubuntu-latest
+              ;;
+            *)
+              echo "::error::Unknown platform \"$p\""
+              exit 1
+              ;;
+            esac
+            entries="${entries:+$entries,}{\"platform\":\"$p\",\"os\":\"$os\"}"
+          done
+          if [ -z "$entries" ]; then
+            echo "::error::No platforms to build"
+            exit 1
+          fi
+          echo "matrix={\"include\":[$entries]}" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: plan
     strategy:
       # A platform that fails doesn't cancel the others: the publishing job
-      # needs all five, so nothing is published unless all are built.
+      # needs every platform asked for, so nothing is published unless all
+      # are built.
       fail-fast: false
-      matrix:
-        include:
-          - platform: darwin/arm64
-            # Signing (ad hoc) and the disk image need macOS.
-            os: macos-latest
-          - platform: darwin/amd64
-            # Intel Macs, which cannot run an arm64 app at all (Rosetta
-            # translates x86_64 to arm64, never the reverse). The Intel
-            # runner builds it natively, and MyGo fetches
-            # libghostty-vt-darwin-amd64.dylib for it.
-            os: macos-15-intel
-          - platform: linux/amd64
-            os: ubuntu-latest
-          - platform: linux/arm64
-            # Cross-built like windows/amd64: MyGo builds with
-            # CGO_ENABLED=0, so no arm64 C toolchain or runner is needed,
-            # and it fetches libghostty-vt-linux-arm64.so for it.
-            os: ubuntu-latest
-          - platform: windows/amd64
-            os: ubuntu-latest
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     env:
       VERSION: ${{ inputs.version }}

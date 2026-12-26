@@ -48,15 +48,17 @@ jobs:
     if: needs.version.outputs.version != ''
     uses: ./.github/workflows/ci.yml
 
-  # The five platforms (.github/workflows/build.yml, which previews use
-  # too). Signed: each build fails without the secret key, and checks its
-  # update manifest and the files it names before uploading them.
+  # Windows x64 only (the fork publishes it alone): the platforms input of
+  # .github/workflows/build.yml, which previews use too. Signed: the build
+  # fails without the secret key, and checks its update manifest and the
+  # files it names before uploading them.
   build:
     needs: [version, gate]
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.version.outputs.version }}
       sign: true
+      platforms: windows/amd64
     secrets:
       MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
 
@@ -83,7 +85,7 @@ jobs:
         # Apps read the manifests of the latest release: one missing strands
         # that platform's installed copies at their version.
         run: |
-          for p in darwin-arm64 darwin-amd64 linux-amd64 linux-arm64 windows-amd64; do
+          for p in windows-amd64; do
             if [ ! -f "upload/update-$p.json" ]; then
               echo "::error::update-$p.json is missing: installed apps could not update to this release"
               exit 1

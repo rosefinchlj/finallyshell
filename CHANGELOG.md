@@ -2,6 +2,34 @@
 
 Each version's notes, newest first, in English and Simplified Chinese. A release's notes on GitHub and in the app's update window are its section here; see [Releasing](docs/en/development.md#releasing).
 
+## 0.5.2
+
+### English
+
+- Spread sessions over more main windows: "Move to new window" and "Move to window" in a session's menu, "Open in new window" in a saved connection's menu, and dragging a session row out of the window onto another window or onto the desktop. Each window has its own session list; a window after the first closes its sessions when closed, asking first when confirmation is on.
+- Run a saved quick command after SSH login: choose it as the connection's "Login command" in the connection editor.
+- Copy in the SFTP file panel puts the selected files on the system clipboard, to paste into a server's folder or the system's file manager.
+- The Terminal page's slider shows the terminal's opacity as Windows Terminal does: 100% is the color scheme's solid background, and new settings open at 80%; saved transparency values show as they did.
+- Motion: the left column slides as it hides and shows, the sessions' tabs row grows and shrinks with it, the terminal comes in as a connection opens, another session's terminal fades in as its tab is chosen, pages fade in as another tab is chosen, and the bottom panel slides open and closed over 280 ms without resizing the terminal.
+- The bottom panel keeps its row of tabs when its saved size leaves no room for it, and draws its tabs the same open and collapsed, so the row stays put as the panel slides.
+- The file panel's toolbar buttons stay still while a folder loads.
+- The session list's menu has "Close others", "Close all above" and "Close all below" — "Close all to the left" and "Close all to the right" in the row of tabs — closing the rows around one, with one question when confirmation is on.
+- Backspace with the file table focused goes up to the parent folder.
+- The window's material tints the pages' backgrounds, without the gray lines over it; main windows after the first get the same title bar and material.
+
+### 简体中文
+
+- 会话可以分散到多个主窗口：会话菜单的“移到新窗口”“移到窗口”，已保存连接菜单的“在新窗口打开”，以及把会话行拖出窗口放到另一个窗口或桌面上。每个窗口有自己的会话列表；第一个之外的主窗口关闭时连同它的会话一起关闭，需要确认时先问一次。
+- SSH 登录后运行一条已保存的快捷命令：在连接编辑器里把它选为“登录命令”。
+- 文件面板的“复制”把选中的文件放到系统剪贴板，可以粘贴到服务器的文件夹或系统的文件管理器。
+- “终端”页的滑块按 Windows Terminal 的方式显示终端的不透明度：100% 是配色方案的纯色背景，新设置默认 80%；已保存的透明度显示效果不变。
+- 动效：隐藏和显示左侧栏时左栏滑动，会话标签行随之伸缩；连接建立时终端浮入，切换会话时另一个终端淡入，切换标签时页面淡入；底部面板展开和收起都有 280 毫秒的滑动，滑动时终端不重新调整大小。
+- 底部面板保存的尺寸没有空间时会保留标签行；标签在展开和收起状态下同样绘制，滑动时整行保持不动。
+- 文件面板加载文件夹时工具栏的按钮不再左右移动。
+- 会话列表的菜单新增“关闭其他”“关闭上方所有”“关闭下方所有”（标签行为“关闭左侧所有”“关闭右侧所有”），一次关掉它周围的行，需要确认时只问一次。
+- 文件表格有焦点时按 Backspace 返回上一级目录。
+- 窗口材质会作用到页面的背景，不再出现灰线；第一个之外的主窗口也有同样的标题栏和材质。
+
 ## 0.5.1
 
 ### English
